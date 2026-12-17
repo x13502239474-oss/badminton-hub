@@ -252,17 +252,17 @@ export const HomePage: React.FC = () => {
                 {spotlightTournaments.map((t) => (
                   <Link
                     key={t.tournament_id}
-                    to="/schedule"
+                    to={`/tournament/${t.tournament_id}`}
                     className="block rounded-xl border border-slate-100 bg-slate-50/80 hover:border-[#165DFF]/40 p-3 transition-colors"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-extrabold text-[#0B1736]">{t.nameZh}</span>
-                      <span className="shrink-0 rounded bg-[#0B1736] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                        {t.level}
+                      <span className="shrink-0 rounded bg-[#0F766E] px-2 py-0.5 text-[10px] font-bold text-white">
+                        签表
                       </span>
                     </div>
                     <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
-                      <span>{t.countryZh} · {t.cityZh}</span>
+                      <span>{t.levelLabelZh} · {t.cityZh}</span>
                       <span>{t.startDate} ~ {t.endDate}</span>
                     </div>
                   </Link>

@@ -22,6 +22,7 @@ export type TournamentLevel =
   | 'World Championships'
   | 'Sudirman Cup'
   | 'Thomas & Uber Cup'
+  | 'Asian Games'
   | 'Olympics';
 
 export type Discipline = 'MS' | 'WS' | 'MD' | 'WD' | 'XD';
@@ -51,22 +52,38 @@ export const MATCH_STATUS_LABELS: Record<MatchStatus, string> = {
   no_live_data: '暂无实时数据',
 };
 
+export interface TournamentChampion {
+  discipline: Discipline;
+  winnerZh: string;
+  winnerEn: string;
+  winnerFlag: string;
+  runnerUpZh?: string;
+  runnerUpFlag?: string;
+  scoreText?: string;
+  match_id?: string;
+}
+
 export interface Tournament {
   tournament_id: string;
   nameZh: string;
   nameEn: string;
   level: TournamentLevel;
+  levelLabelZh: string;
   priority: 1 | 2 | 3;
   startDate: string; // YYYY-MM-DD
   endDate: string;
+  month: number; // 1-12
   cityZh: string;
   countryZh: string;
   venue?: string;
   prizeMoney?: string;
   status: 'completed' | 'ongoing' | 'upcoming';
+  badgeColor: 'teal' | 'amber' | 'blue' | 'slate' | 'crimson' | 'purple';
+  shortCode: string;
   officialUrl: string;
   bwfMatchCentreUrl: string;
   season: number;
+  champions?: TournamentChampion[];
   provenance: DataProvenance;
 }
 
@@ -350,7 +367,10 @@ export interface Lesson {
   setsAndReps: string;
   safetyTips: string[];
   relatedLessonIds: string[];
-  /** 仅当存在真实可公开访问的官方教学视频链接时填写，不伪造播放器 */
+  /** 站内可嵌入播放的真实公开视频源（优先 Bilibili 国内直连，可选 YouTube BWF 官方） */
+  embedBilibiliBvid?: string;
+  embedYoutubeId?: string;
+  videoTitle?: string;
   officialVideoUrl?: string;
   officialVideoSource?: string;
   tags: string[];
@@ -360,9 +380,10 @@ export interface VideoResource {
   video_id: string;
   title: string;
   type: 'live_portal' | 'full_replay' | 'highlights' | 'classic' | 'player_focus';
-  platform: 'BWF TV (YouTube)' | 'BWF 官方网站' | '央视频 / 咪咕体育' | '官方赛事频道';
+  platform: 'Bilibili 站内播放' | 'BWF TV (YouTube)' | '双源站内播放 (B站 / BWF TV)' | 'BWF 官方网站' | '央视频 / 咪咕体育';
   url: string;
-  embedYoutubeId?: string; // 仅当确认允许嵌入的官方视频 ID 时使用
+  embedBilibiliBvid?: string;
+  embedYoutubeId?: string;
   tournament_id?: string;
   match_id?: string;
   athlete_ids?: string[];

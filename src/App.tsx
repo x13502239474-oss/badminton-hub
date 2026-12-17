@@ -13,6 +13,7 @@ import { NewsPage } from './pages/NewsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SchedulePage } from './pages/SchedulePage';
 import { SearchPage } from './pages/SearchPage';
+import { TournamentDetailPage } from './pages/TournamentDetailPage';
 import { WatchPage } from './pages/WatchPage';
 
 const ScrollToTop: React.FC = () => {
@@ -32,6 +33,7 @@ export function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/schedule" element={<SchedulePage />} />
+            <Route path="/tournament/:tournamentId" element={<TournamentDetailPage />} />
             <Route path="/match/:matchId" element={<MatchDetailPage />} />
             <Route path="/news" element={<NewsPage />} />
             <Route path="/news/:newsId" element={<NewsDetailPage />} />

@@ -47,7 +47,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const isRouteActive = (to: string) => {
     const p = location.pathname;
     if (to === '/') return p === '/' || p === '';
-    if (to === '/schedule') return p.startsWith('/schedule') || p.startsWith('/match');
+    if (to === '/schedule') {
+      return p.startsWith('/schedule') || p.startsWith('/match') || p.startsWith('/tournament');
+    }
     return p.startsWith(to);
   };
 

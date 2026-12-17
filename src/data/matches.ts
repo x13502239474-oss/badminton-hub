@@ -153,7 +153,7 @@ export const MATCHES: Match[] = [
       WTF_2026_PROV.updatedAt
     ),
     officialMatchUrl: 'https://bwfworldtourfinals.bwfbadminton.com/',
-    video_ids: ['vid-bwf-wtf-2026-hub', 'vid-bwf-tv-channel'],
+    video_ids: ['vid-wtf-2026-ms-final', 'vid-bwf-tv-channel'],
     provenance: WTF_2026_PROV,
   },
   {
@@ -232,7 +232,7 @@ export const MATCHES: Match[] = [
       WTF_2026_PROV.updatedAt
     ),
     officialMatchUrl: 'https://bwfworldtourfinals.bwfbadminton.com/',
-    video_ids: ['vid-bwf-wtf-2026-hub', 'vid-bwf-tv-channel'],
+    video_ids: ['vid-wtf-2026-ws-final', 'vid-bwf-tv-channel'],
     provenance: WTF_2026_PROV,
   },
   {
@@ -313,7 +313,7 @@ export const MATCHES: Match[] = [
       WTF_2026_PROV.updatedAt
     ),
     officialMatchUrl: 'https://bwfworldtourfinals.bwfbadminton.com/',
-    video_ids: ['vid-bwf-wtf-2026-hub', 'vid-bwf-tv-channel'],
+    video_ids: ['vid-wtf-2026-wd-final', 'vid-bwf-tv-channel'],
     provenance: WTF_2026_PROV,
   },
   {
@@ -382,7 +382,7 @@ export const MATCHES: Match[] = [
       WTF_2026_PROV.updatedAt
     ),
     officialMatchUrl: 'https://bwfworldtourfinals.bwfbadminton.com/',
-    video_ids: ['vid-bwf-wtf-2026-hub'],
+    video_ids: ['vid-wtf-2026-md-final'],
     provenance: WTF_2026_PROV,
   },
   {
@@ -451,7 +451,7 @@ export const MATCHES: Match[] = [
       WTF_2026_PROV.updatedAt
     ),
     officialMatchUrl: 'https://bwfworldtourfinals.bwfbadminton.com/',
-    video_ids: ['vid-bwf-wtf-2026-hub'],
+    video_ids: ['vid-wtf-2026-xd-final'],
     provenance: WTF_2026_PROV,
   },
 
@@ -521,7 +521,7 @@ export const MATCHES: Match[] = [
       AE_2026_PROV.updatedAt
     ),
     officialMatchUrl: 'https://www.allenglandbadminton.com/',
-    video_ids: ['vid-bwf-ae-2026-highlights'],
+    video_ids: ['vid-ae-2026-ms-final'],
     provenance: AE_2026_PROV,
   },
   {
@@ -589,7 +589,7 @@ export const MATCHES: Match[] = [
       AE_2026_PROV.updatedAt
     ),
     officialMatchUrl: 'https://www.allenglandbadminton.com/',
-    video_ids: ['vid-bwf-ae-2026-highlights'],
+    video_ids: ['vid-ae-2026-ms-final'],
     provenance: AE_2026_PROV,
   },
   {
@@ -669,7 +669,7 @@ export const MATCHES: Match[] = [
       AE_2026_PROV.updatedAt
     ),
     officialMatchUrl: 'https://www.allenglandbadminton.com/',
-    video_ids: ['vid-bwf-ae-2026-highlights'],
+    video_ids: ['vid-ae-2026-ms-final'],
     provenance: AE_2026_PROV,
   },
 

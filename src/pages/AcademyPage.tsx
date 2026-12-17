@@ -1,16 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  BookOpen,
   Bookmark,
   CheckCircle2,
-  ChevronRight,
   Circle,
   Clock,
   GraduationCap,
   Play,
   Search,
+  Sparkles,
+  Tv,
 } from 'lucide-react';
+import { LessonThumbSvg } from '../components/InteractiveLessonStage';
 import { useApp } from '../context/AppContext';
 import { ALL_LESSONS, LESSON_CATEGORIES, getLessonById } from '../data/lessons';
 import type { Lesson, LessonCategoryId } from '../types/domain';
@@ -211,48 +212,50 @@ export const AcademyPage: React.FC = () => {
           </div>
         )}
 
-        {/* Structured Course Grid */}
+        {/* Visual Course Grid (Thumbnails + Minimal Scannable Badges) */}
         {filteredLessons.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-xs text-slate-500">
             未找到匹配的课程，请尝试切换分类或清空搜索词。
           </div>
         ) : (
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {filteredLessons.map((lesson) => {
               const isDone = completedSet.has(lesson.lesson_id);
               const isFav = favSet.has(lesson.lesson_id);
               return (
                 <div
                   key={lesson.lesson_id}
-                  className={`rounded-2xl border bg-white p-4 transition-all flex flex-col justify-between gap-3 ${
+                  className={`rounded-2xl border bg-white p-3 transition-all flex gap-3 items-center ${
                     isDone
-                      ? 'border-[#00D68F]/50 bg-emerald-50/15'
-                      : 'border-slate-200 hover:border-[#165DFF]/40 hover:shadow-sm'
+                      ? 'border-[#00D68F]/60 bg-emerald-50/15'
+                      : 'border-slate-200 hover:border-[#165DFF]/50 hover:shadow-sm'
                   }`}
                 >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] font-bold text-slate-400 tabular-nums">
-                          #{String(lesson.order).padStart(2, '0')}
-                        </span>
-                        <span
-                          className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${
-                            DIFFICULTY_BADGE[lesson.difficulty]
-                          }`}
-                        >
-                          {lesson.difficulty}
-                        </span>
-                        <span className="inline-flex items-center gap-0.5 text-[11px] text-slate-400 tabular-nums">
-                          <Clock className="h-3 w-3" />
-                          {lesson.durationMinutes}m
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1">
+                  {/* Visual Diagram Thumbnail */}
+                  <Link
+                    to={`/academy/${lesson.lesson_id}`}
+                    className="w-24 h-16 shrink-0 rounded-xl overflow-hidden block relative group"
+                  >
+                    <LessonThumbSvg type={lesson.diagramType} />
+                    <span className="absolute bottom-1 left-1 rounded bg-black/65 px-1 py-0.2 text-[9px] font-bold text-[#00D68F] tabular-nums">
+                      #{String(lesson.order).padStart(2, '0')}
+                    </span>
+                  </Link>
+
+                  {/* Compact Info */}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-1">
+                      <Link
+                        to={`/academy/${lesson.lesson_id}`}
+                        className="text-sm font-extrabold text-[#0B1736] hover:text-[#165DFF] truncate"
+                      >
+                        {lesson.title}
+                      </Link>
+                      <div className="flex items-center shrink-0">
                         <button
                           type="button"
                           onClick={() => toggleLessonFavorite(lesson.lesson_id)}
-                          className={`p-1 rounded-md ${
+                          className={`p-1 rounded ${
                             isFav ? 'text-[#FF6B2C]' : 'text-slate-300 hover:text-slate-500'
                           }`}
                           aria-label="收藏课程"
@@ -262,7 +265,7 @@ export const AcademyPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => toggleLessonComplete(lesson.lesson_id)}
-                          className={`p-1 rounded-md ${
+                          className={`p-1 rounded ${
                             isDone ? 'text-[#047857]' : 'text-slate-300 hover:text-[#165DFF]'
                           }`}
                           aria-label={isDone ? '取消已完成标记' : '标记课程已完成'}
@@ -276,28 +279,29 @@ export const AcademyPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <Link to={`/academy/${lesson.lesson_id}`} className="group block">
-                      <h3 className="text-sm font-extrabold text-[#0B1736] group-hover:text-[#165DFF] transition-colors">
-                        {lesson.title}
-                      </h3>
-                      <p className="mt-1.5 text-xs text-slate-600 leading-relaxed line-clamp-2">
-                        {lesson.summary}
-                      </p>
-                    </Link>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 text-[11px]">
-                    <span className="text-slate-400 flex items-center gap-1">
-                      <BookOpen className="h-3 w-3" />
-                      {lesson.categoryName}
-                    </span>
-                    <Link
-                      to={`/academy/${lesson.lesson_id}`}
-                      className="inline-flex items-center gap-0.5 font-bold text-[#165DFF] hover:underline"
-                    >
-                      <span>开始学习</span>
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </Link>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+                      <span
+                        className={`rounded border px-1.5 py-0.2 font-bold ${
+                          DIFFICULTY_BADGE[lesson.difficulty]
+                        }`}
+                      >
+                        {lesson.difficulty}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 text-slate-400 tabular-nums">
+                        <Clock className="h-3 w-3" />
+                        {lesson.durationMinutes}m
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 rounded bg-emerald-50 px-1.5 py-0.2 font-semibold text-[#047857]">
+                        <Sparkles className="h-2.5 w-2.5" />
+                        动画
+                      </span>
+                      {lesson.embedBilibiliBvid && (
+                        <span className="inline-flex items-center gap-0.5 rounded bg-blue-50 px-1.5 py-0.2 font-semibold text-[#165DFF]">
+                          <Tv className="h-2.5 w-2.5" />
+                          视频
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
               );

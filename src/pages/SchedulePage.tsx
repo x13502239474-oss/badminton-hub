@@ -1,512 +1,410 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Calendar,
+  BarChart3,
   CalendarDays,
+  ChevronDown,
   ExternalLink,
   Filter,
-  Flame,
-  Info,
   Radio,
   Trophy,
   Tv,
 } from 'lucide-react';
-import { MatchCard } from '../components/MatchCard';
 import { useApp } from '../context/AppContext';
-import { AthleteProvider, ScheduleProvider } from '../providers';
-import { DISCIPLINE_LABELS } from '../types/domain';
-import type { Discipline, MatchStatus } from '../types/domain';
+import { ScheduleProvider } from '../providers';
+import type { Tournament } from '../types/domain';
 
-const LEVEL_OPTIONS = ['ALL', 'World Tour Finals', 'Super 1000', 'Super 750', 'Super 500', 'Super 300'];
-const DISCIPLINE_OPTIONS: ('ALL' | Discipline)[] = ['ALL', 'MS', 'WS', 'MD', 'WD', 'XD'];
-const STATUS_TABS: { key: 'ALL' | 'live' | 'upcoming' | 'finished' | 'calendar'; label: string }[] = [
-  { key: 'ALL', label: '全部重点赛程' },
-  { key: 'live', label: '正在进行' },
-  { key: 'upcoming', label: '即将开始' },
-  { key: 'finished', label: '已结束核实赛果' },
-  { key: 'calendar', label: 'Super 300+ 赛历' },
-];
+const MONTHS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; // 0 = 全部
+
+const DRAW_BTN_STYLES: Record<Tournament['badgeColor'], string> = {
+  teal: 'bg-[#0F766E] hover:bg-[#115E59] text-white',
+  amber: 'bg-[#C27803] hover:bg-[#A16207] text-white',
+  blue: 'bg-[#165DFF] hover:bg-[#0E4AD8] text-white',
+  slate: 'bg-slate-600 hover:bg-slate-700 text-white',
+  crimson: 'bg-[#B91C1C] hover:bg-[#991B1B] text-white',
+  purple: 'bg-[#4338CA] hover:bg-[#3730A3] text-white',
+};
+
+const CREST_STYLES: Record<Tournament['badgeColor'], string> = {
+  teal: 'from-[#0F766E] to-[#14B8A6] text-white',
+  amber: 'from-[#B45309] to-[#F59E0B] text-white',
+  blue: 'from-[#0B1736] to-[#165DFF] text-white',
+  slate: 'from-[#334155] to-[#64748B] text-white',
+  crimson: 'from-[#7F1D1D] to-[#DC2626] text-white',
+  purple: 'from-[#312E81] to-[#6366F1] text-white',
+};
+
+const TITLE_ACCENT: Record<Tournament['badgeColor'], string> = {
+  teal: 'text-[#B91C1C]',
+  amber: 'text-[#B45309]',
+  crimson: 'text-[#B91C1C]',
+  purple: 'text-[#3730A3]',
+  blue: 'text-[#0B1736]',
+  slate: 'text-slate-800',
+};
+
+function formatDayRange(startDate: string, endDate: string): string {
+  const s = startDate.slice(8, 10);
+  const e = endDate.slice(8, 10);
+  return `${s}-${e}`;
+}
 
 export const SchedulePage: React.FC = () => {
   const { allMatches } = useApp();
-  const tournaments = useMemo(() => ScheduleProvider.getTournaments(), []);
-  const athletes = useMemo(() => AthleteProvider.getAllAthletes().slice(0, 8), []);
+  const allTournaments = useMemo(() => ScheduleProvider.getTournaments(), []);
 
-  const [activeTab, setActiveTab] = useState<'ALL' | 'live' | 'upcoming' | 'finished' | 'calendar'>('ALL');
-  const [selectedLevel, setSelectedLevel] = useState<string>('ALL');
-  const [selectedDiscipline, setSelectedDiscipline] = useState<'ALL' | Discipline>('ALL');
-  const [selectedTournamentId, setSelectedTournamentId] = useState<string>('ALL');
-  const [selectedDate, setSelectedDate] = useState<string>('ALL');
-  const [selectedAthleteId, setSelectedAthleteId] = useState<string>('ALL');
+  const [season, setSeason] = useState<number>(2026);
+  const [selectedMonth, setSelectedMonth] = useState<number>(0); // 0 = 全部
+  const [seriesFilter, setSeriesFilter] = useState<string>('ALL');
+  const [showStats, setShowStats] = useState(false);
 
-  const uniqueDates = useMemo(() => {
-    const set = new Set(allMatches.map((m) => m.date));
-    return [...set].sort((a, b) => b.localeCompare(a));
-  }, [allMatches]);
+  const seasonTournaments = useMemo(
+    () =>
+      allTournaments
+        .filter((t) => t.season === season)
+        .sort((a, b) => a.startDate.localeCompare(b.startDate)),
+    [allTournaments, season]
+  );
 
-  const filteredMatches = useMemo(() => {
-    return allMatches.filter((m) => {
-      const tour = ScheduleProvider.getTournamentById(m.tournament_id);
-      if (activeTab === 'live' && m.status !== 'live') return false;
-      if (activeTab === 'upcoming' && m.status !== 'upcoming' && m.status !== 'no_live_data') return false;
-      if (activeTab === 'finished' && m.status !== 'finished') return false;
-      if (selectedLevel !== 'ALL' && tour?.level !== selectedLevel) return false;
-      if (selectedDiscipline !== 'ALL' && m.discipline !== selectedDiscipline) return false;
-      if (selectedTournamentId !== 'ALL' && m.tournament_id !== selectedTournamentId) return false;
-      if (selectedDate !== 'ALL' && m.date !== selectedDate) return false;
+  const filteredTournaments = useMemo(() => {
+    return seasonTournaments.filter((t) => {
+      if (selectedMonth !== 0 && t.month !== selectedMonth) return false;
+      if (seriesFilter === 'SUPER1000' && t.level !== 'Super 1000') return false;
+      if (seriesFilter === 'SUPER750' && t.level !== 'Super 750') return false;
+      if (seriesFilter === 'SUPER500' && t.level !== 'Super 500') return false;
+      if (seriesFilter === 'SUPER300' && t.level !== 'Super 300') return false;
       if (
-        selectedAthleteId !== 'ALL' &&
-        !m.sideA.athlete_ids.includes(selectedAthleteId) &&
-        !m.sideB.athlete_ids.includes(selectedAthleteId)
+        seriesFilter === 'MAJORS' &&
+        !['World Tour Finals', 'World Championships', 'Thomas & Uber Cup', 'Asian Games', 'Olympics'].includes(
+          t.level
+        )
       ) {
         return false;
       }
       return true;
     });
-  }, [
-    allMatches,
-    activeTab,
-    selectedLevel,
-    selectedDiscipline,
-    selectedTournamentId,
-    selectedDate,
-    selectedAthleteId,
-  ]);
+  }, [seasonTournaments, selectedMonth, seriesFilter]);
 
-  // Group filtered matches by tournament_id
-  const groupedByTournament = useMemo(() => {
-    const groups = new Map<string, typeof filteredMatches>();
-    for (const m of filteredMatches) {
-      const arr = groups.get(m.tournament_id) || [];
-      arr.push(m);
-      groups.set(m.tournament_id, arr);
+  // 近期/重点焦点赛事（2026 年底刚结束的总决赛 + 2027 即将开赛的马来西亚公开赛）
+  const spotlightTournaments = useMemo(() => {
+    const wtf = allTournaments.find((t) => t.tournament_id === 'tour-2026-wtf');
+    const nextOpen = allTournaments.find((t) => t.tournament_id === 'tour-2027-malaysia-open');
+    return [wtf, nextOpen].filter((t): t is Tournament => Boolean(t));
+  }, [allTournaments]);
+
+  // 按月份分组
+  const groupedByMonth = useMemo(() => {
+    const map = new Map<number, Tournament[]>();
+    for (const t of filteredTournaments) {
+      const list = map.get(t.month) || [];
+      list.push(t);
+      map.set(t.month, list);
     }
-    return [...groups.entries()];
-  }, [filteredMatches]);
+    return [...map.entries()].sort((a, b) => a[0] - b[0]);
+  }, [filteredTournaments]);
 
-  const liveCount = allMatches.filter((m) => m.status === 'live').length;
-  const upcomingCount = allMatches.filter((m) => m.status === 'upcoming' || m.status === 'no_live_data').length;
-  const finishedCount = allMatches.filter((m) => m.status === 'finished').length;
+  const seasonStats = useMemo(() => {
+    const s1000 = seasonTournaments.filter((t) => t.level === 'Super 1000').length;
+    const s750 = seasonTournaments.filter((t) => t.level === 'Super 750').length;
+    const s500_300 = seasonTournaments.filter(
+      (t) => t.level === 'Super 500' || t.level === 'Super 300'
+    ).length;
+    const majors = seasonTournaments.length - s1000 - s750 - s500_300;
+    return { total: seasonTournaments.length, s1000, s750, s500_300, majors };
+  }, [seasonTournaments]);
 
-  const statusBadge = (s: MatchStatus) => (s === 'live' ? 'text-[#00D68F]' : 'text-slate-400');
+  const renderTournamentRow = (t: Tournament, highlightBg = false) => {
+    const matchCount = allMatches.filter((m) => m.tournament_id === t.tournament_id).length;
+    const statusText =
+      t.status === 'ongoing' ? '进行中' : t.status === 'upcoming' ? '将开始' : '已完赛';
+    const statusColor =
+      t.status === 'ongoing'
+        ? 'text-[#DC2626]'
+        : t.status === 'upcoming'
+        ? 'text-[#165DFF]'
+        : 'text-slate-400';
+
+    return (
+      <Link
+        key={t.tournament_id}
+        to={`/tournament/${t.tournament_id}`}
+        className={`flex items-center gap-3 px-3.5 sm:px-5 py-3.5 transition-colors hover:bg-blue-50/40 active:bg-blue-50/70 ${
+          highlightBg ? 'bg-rose-50/40' : 'bg-white'
+        }`}
+      >
+        {/* Left Date & Status Column (BadmintonCN style) */}
+        <div className="w-12 sm:w-14 shrink-0 text-center leading-tight">
+          <div className="text-xs sm:text-[13px] font-bold text-slate-700 tabular-nums">
+            {formatDayRange(t.startDate, t.endDate)}
+          </div>
+          <div className={`mt-1 text-[11px] font-bold ${statusColor}`}>{statusText}</div>
+        </div>
+
+        {/* Tournament Crest Badge */}
+        <div
+          className={`flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-gradient-to-br shadow-xs ${CREST_STYLES[t.badgeColor]}`}
+        >
+          <span className="text-[10px] font-black tracking-tight leading-none">
+            {t.shortCode}
+          </span>
+          <span className="text-[8px] opacity-85 mt-0.5 tabular-nums">{t.season}</span>
+        </div>
+
+        {/* Middle Tournament Name & Metadata */}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <h3
+              className={`truncate text-sm sm:text-[15px] font-extrabold leading-snug ${TITLE_ACCENT[t.badgeColor]}`}
+            >
+              {t.nameZh}
+            </h3>
+            {t.champions && t.champions.length > 0 && (
+              <span className="hidden sm:inline-flex items-center gap-0.5 rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 shrink-0">
+                <Trophy className="h-2.5 w-2.5" />
+                含冠军签表
+              </span>
+            )}
+          </div>
+          <p className="mt-0.5 truncate text-[11px] sm:text-xs text-slate-500">
+            <span>{t.levelLabelZh}</span>
+            <span className="mx-1.5 text-slate-300">|</span>
+            {t.prizeMoney ? (
+              <span>赛事奖金：{t.prizeMoney}</span>
+            ) : (
+              <span>
+                {t.countryZh} · {t.cityZh}
+              </span>
+            )}
+            {matchCount > 0 && (
+              <span className="hidden md:inline text-[#165DFF] font-medium ml-2">
+                · 收录 {matchCount} 场焦点战报
+              </span>
+            )}
+          </p>
+        </div>
+
+        {/* Right Colored 「签表」 Action Pill */}
+        <div className="shrink-0">
+          <span
+            className={`inline-flex items-center justify-center rounded-md px-3 py-1.5 text-xs font-extrabold tracking-wider shadow-xs transition-colors ${DRAW_BTN_STYLES[t.badgeColor]}`}
+          >
+            签表
+          </span>
+        </div>
+      </Link>
+    );
+  };
 
   return (
-    <div className="min-h-screen">
-      {/* Pro Scoreboard Header */}
-      <section className="bg-[#0B1736] text-white court-grid-bg border-b border-white/10">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div className="min-h-screen bg-[#F4F6FA]">
+      {/* Top Broadcast Red/Navy Hybrid Month Calendar Header (Inspired by BadmintonCN) */}
+      <section className="bg-gradient-to-b from-[#0B1736] to-[#13234D] text-white border-b border-white/10">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-5 pb-2">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#00D68F] mb-2.5">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#00D68F]">
                 <Radio className="h-3.5 w-3.5" />
-                <span>BWF Super 300+ & 年终总决赛 · 统一赛事数据中心</span>
+                <span>BWF Super 300+ & 世界大赛全年日历</span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                比赛赛程与比分中心
+              <h1 className="mt-0.5 text-xl sm:text-2xl font-black tracking-tight">
+                {season}年世界羽联重点赛事
               </h1>
-              <p className="mt-1.5 text-xs sm:text-sm text-slate-300 max-w-2xl">
-                赛程列表、每局比分、图文直播、技术统计与赛后报道完全共用同一比赛数据模型。严格标注数据来源与状态，不伪造实时比分。
-              </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
+              <Link
+                to="/watch"
+                className="inline-flex items-center gap-1 rounded-xl bg-[#FF6B2C] hover:bg-[#EA580C] px-3 py-1.5 text-xs font-bold text-white"
+              >
+                <Tv className="h-3.5 w-3.5" />
+                <span>站内看球</span>
+              </Link>
               <a
                 href="https://bwfworldtour.bwfbadminton.com/calendar/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/15 px-3.5 py-2 text-xs font-semibold text-white border border-white/15"
+                className="hidden sm:inline-flex items-center gap-1 rounded-xl bg-white/10 hover:bg-white/15 px-3 py-1.5 text-xs font-semibold text-white"
               >
-                <Calendar className="h-3.5 w-3.5" />
-                <span>BWF 官方实时赛历</span>
-                <ExternalLink className="h-3 w-3 opacity-70" />
+                <span>BWF官网</span>
+                <ExternalLink className="h-3 w-3" />
               </a>
-              <Link
-                to="/watch"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#165DFF] hover:bg-[#0E4AD8] px-3.5 py-2 text-xs font-semibold text-white shadow-sm"
-              >
-                <Tv className="h-3.5 w-3.5" />
-                <span>官方赛事观看</span>
-              </Link>
             </div>
           </div>
 
-          {/* Summary KPI Ribbon */}
-          <div className="mt-5 grid grid-cols-3 gap-2.5 sm:max-w-lg">
-            <div className="rounded-xl bg-white/8 border border-white/10 px-3.5 py-2.5">
-              <div className="text-[11px] text-slate-300">正在进行</div>
-              <div className={`mt-0.5 text-xl font-extrabold tabular-nums ${statusBadge(liveCount > 0 ? 'live' : 'no_live_data')}`}>
-                {liveCount}
-              </div>
-            </div>
-            <div className="rounded-xl bg-white/8 border border-white/10 px-3.5 py-2.5">
-              <div className="text-[11px] text-slate-300">即将开赛</div>
-              <div className="mt-0.5 text-xl font-extrabold tabular-nums text-[#60A5FA]">
-                {upcomingCount}
-              </div>
-            </div>
-            <div className="rounded-xl bg-white/8 border border-white/10 px-3.5 py-2.5">
-              <div className="text-[11px] text-slate-300">已核实赛果</div>
-              <div className="mt-0.5 text-xl font-extrabold tabular-nums text-white">
-                {finishedCount}
-              </div>
-            </div>
+          {/* Horizontal Scrollable Month Navigation Strip (1月 ~ 12月) */}
+          <div className="mt-4 flex items-center gap-1 overflow-x-auto no-scrollbar pb-2">
+            {MONTHS.map((m) => {
+              const active = selectedMonth === m;
+              const count =
+                m === 0
+                  ? seasonTournaments.length
+                  : seasonTournaments.filter((t) => t.month === m).length;
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setSelectedMonth(m)}
+                  className={`shrink-0 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold transition-all ${
+                    active
+                      ? 'bg-[#165DFF] text-white shadow-sm'
+                      : count > 0
+                      ? 'text-slate-200 hover:bg-white/10'
+                      : 'text-slate-500 hover:bg-white/5'
+                  }`}
+                >
+                  {m === 0 ? '全年' : `${m}月`}
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-5 space-y-5">
-        {/* Status Mode Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-          {STATUS_TABS.map((t) => (
+      <div className="mx-auto max-w-5xl px-3 sm:px-6 py-4 space-y-4">
+        {/* Concise Year Highlights Intro Card (Just like the reference screenshot) */}
+        <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-xs sm:text-sm leading-relaxed text-slate-700 shadow-xs">
+          {season === 2026 ? (
+            <p>
+              世界羽联 2026 年全年重点赛事涵盖{' '}
+              <strong className="text-[#0B1736]">4月丹麦汤姆斯杯&尤伯杯</strong>、
+              <strong className="text-[#0B1736]">8月新德里世锦赛</strong>、
+              <strong className="text-[#0B1736]">9月名古屋亚运会</strong> 以及{' '}
+              <strong className="text-[#0B1736]">12月杭州年终总决赛</strong>。点击任意赛事右侧
+              <span className="font-bold text-[#0F766E] mx-1">「签表」</span>
+              即可进入查看五项对阵签表、比分统计、图文复盘与站内视频回放。
+            </p>
+          ) : (
+            <p>
+              2027 赛季 BWF 世界巡回赛将于{' '}
+              <strong className="text-[#0B1736]">1月21日马来西亚公开赛（Super 1000）</strong>{' '}
+              正式揭幕，2月连续上演印度公开赛、印尼大师赛与泰国大师赛。
+              <span className="font-bold text-[#047857] ml-1">官方抽签签表将在赛前陆续更新。</span>
+            </p>
+          )}
+        </div>
+
+        {/* Compact Toolbar: Year Dropdown | Season Stats | Series Filter */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
+          <div className="relative inline-flex items-center">
+            <select
+              value={season}
+              onChange={(e) => {
+                setSeason(Number(e.target.value));
+                setSelectedMonth(0);
+              }}
+              aria-label="选择赛季年份"
+              className="appearance-none rounded-lg bg-slate-100 hover:bg-slate-200 pl-3 pr-7 py-1.5 font-extrabold text-[#0B1736] focus:outline-none cursor-pointer"
+            >
+              <option value={2026}>2026年</option>
+              <option value={2027}>2027年</option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-500" />
+          </div>
+
+          <div className="flex items-center gap-3">
             <button
-              key={t.key}
               type="button"
-              onClick={() => setActiveTab(t.key)}
-              className={`shrink-0 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${
-                activeTab === t.key
-                  ? 'bg-[#0B1736] text-white shadow-sm'
-                  : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300'
+              onClick={() => setShowStats((v) => !v)}
+              className={`inline-flex items-center gap-1 font-bold transition-colors ${
+                showStats ? 'text-[#165DFF]' : 'text-slate-700 hover:text-[#165DFF]'
               }`}
             >
-              {t.label}
+              <BarChart3 className="h-3.5 w-3.5 text-[#165DFF]" />
+              <span>赛季统计</span>
             </button>
-          ))}
-        </div>
-
-        {/* Honesty Notice for Real-Time Live Scores */}
-        <div className="flex items-start gap-2.5 rounded-xl border border-blue-200/80 bg-blue-50/70 px-4 py-3 text-xs text-slate-700">
-          <Info className="h-4 w-4 text-[#165DFF] shrink-0 mt-0.5" />
-          <div className="leading-relaxed">
-            <span className="font-semibold text-[#0B1736]">数据真实性说明：</span>
-            2026 年终总决赛于 12 月 13 日圆满落幕，当前处于赛季休赛期（下一站 Super 1000 为 2027年1月21日马来西亚公开赛）。因 BWF 未向纯前端开放免费实时比分接口，休赛期「正在进行」为 0 场，本站绝不虚构假实时比分；如需扩展场次，可在
-            <Link to="/profile?tab=data" className="font-semibold text-[#165DFF] underline mx-1">
-              个人中心 → 数据维护
-            </Link>
-            导入核实赛程 JSON。
-          </div>
-        </div>
-
-        {activeTab === 'calendar' ? (
-          /* Super 300+ Official Tournament Calendar View */
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {tournaments.map((t) => {
-              const count = allMatches.filter((m) => m.tournament_id === t.tournament_id).length;
-              return (
-                <div
-                  key={t.tournament_id}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between gap-3"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <span
-                        className={`rounded px-2 py-0.5 text-[11px] font-bold ${
-                          t.level === 'World Tour Finals'
-                            ? 'bg-[#FF6B2C] text-white'
-                            : t.level === 'Super 1000'
-                            ? 'bg-[#0B1736] text-white'
-                            : t.level === 'Super 750'
-                            ? 'bg-[#165DFF] text-white'
-                            : 'bg-slate-700 text-white'
-                        }`}
-                      >
-                        {t.level}
-                      </span>
-                      <span
-                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                          t.status === 'upcoming'
-                            ? 'bg-blue-50 text-[#165DFF]'
-                            : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
-                        {t.status === 'upcoming' ? '即将开赛' : t.status === 'ongoing' ? '进行中' : '已完赛'}
-                      </span>
-                    </div>
-                    <h3 className="text-base font-bold text-[#0B1736]">{t.nameZh}</h3>
-                    <p className="text-xs text-slate-400 mt-0.5">{t.nameEn}</p>
-                    <div className="mt-3 space-y-1 text-xs text-slate-600">
-                      <div className="flex items-center gap-1.5 tabular-nums">
-                        <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
-                        <span>{t.startDate} 至 {t.endDate}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <Trophy className="h-3.5 w-3.5 text-slate-400" />
-                        <span>
-                          {t.countryZh} · {t.cityZh}
-                          {t.venue ? `（${t.venue}）` : ''}
-                        </span>
-                      </div>
-                      {t.prizeMoney && (
-                        <div className="text-[11px] text-slate-500">总奖金：{t.prizeMoney}</div>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedTournamentId(t.tournament_id);
-                        setActiveTab('ALL');
-                      }}
-                      className="font-semibold text-[#165DFF] hover:underline"
-                    >
-                      查看收录场次（{count}场）
-                    </button>
-                    <a
-                      href={t.officialUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-800"
-                    >
-                      <span>官方页</span>
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="grid gap-6 lg:grid-cols-12">
-            {/* Main Scoreboard List Column */}
-            <div className="lg:col-span-8 min-w-0 space-y-4">
-              {/* Filter Bar */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-3 min-w-0 max-w-full">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1736]">
-                    <Filter className="h-3.5 w-3.5 text-[#165DFF]" />
-                    多维赛程筛选
-                  </span>
-                  {(selectedLevel !== 'ALL' ||
-                    selectedDiscipline !== 'ALL' ||
-                    selectedTournamentId !== 'ALL' ||
-                    selectedDate !== 'ALL' ||
-                    selectedAthleteId !== 'ALL') && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedLevel('ALL');
-                        setSelectedDiscipline('ALL');
-                        setSelectedTournamentId('ALL');
-                        setSelectedDate('ALL');
-                        setSelectedAthleteId('ALL');
-                      }}
-                      className="text-xs font-semibold text-[#165DFF] hover:underline"
-                    >
-                      重置筛选
-                    </button>
-                  )}
-                </div>
-
-                {/* Date Picker Ribbon */}
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedDate('ALL')}
-                    className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium ${
-                      selectedDate === 'ALL'
-                        ? 'bg-[#165DFF] text-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
-                  >
-                    全部日期
-                  </button>
-                  {uniqueDates.map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      onClick={() => setSelectedDate(d)}
-                      className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium tabular-nums ${
-                        selectedDate === d
-                          ? 'bg-[#165DFF] text-white'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
-                    >
-                      {d}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Level & Discipline Filters */}
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  <div className="flex flex-wrap gap-1.5">
-                    {DISCIPLINE_OPTIONS.map((d) => (
-                      <button
-                        key={d}
-                        type="button"
-                        onClick={() => setSelectedDiscipline(d)}
-                        className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
-                          selectedDiscipline === d
-                            ? 'bg-[#0B1736] text-white'
-                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                        }`}
-                      >
-                        {d === 'ALL' ? '全部单项' : DISCIPLINE_LABELS[d]}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <select
-                      value={selectedLevel}
-                      onChange={(e) => setSelectedLevel(e.target.value)}
-                      aria-label="赛事级别筛选"
-                      className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-[#165DFF] focus:outline-none"
-                    >
-                      {LEVEL_OPTIONS.map((lvl) => (
-                        <option key={lvl} value={lvl}>
-                          {lvl === 'ALL' ? '全部赛事级别 (Super 300+)' : lvl}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      value={selectedTournamentId}
-                      onChange={(e) => setSelectedTournamentId(e.target.value)}
-                      aria-label="指定赛事筛选"
-                      className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-[#165DFF] focus:outline-none"
-                    >
-                      <option value="ALL">全部赛事</option>
-                      {tournaments.map((t) => (
-                        <option key={t.tournament_id} value={t.tournament_id}>
-                          {t.nameZh}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Grouped Matches */}
-              {groupedByTournament.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-                  <Radio className="mx-auto h-8 w-8 text-slate-300 mb-2" />
-                  <h3 className="text-sm font-bold text-slate-700">当前筛选条件下暂无对应场次</h3>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {activeTab === 'live'
-                      ? '当前暂无正在进行中的真实巡回赛实时数据流，您可以切换至「即将开始」查看 2027 开年赛历或「已结束核实赛果」查看 2026 总决赛/全英赛完整数据。'
-                      : '请放宽筛选条件，或前往 BWF 官方网站查看实时抽签赛程。'}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveTab('ALL');
-                      setSelectedLevel('ALL');
-                      setSelectedDiscipline('ALL');
-                      setSelectedTournamentId('ALL');
-                      setSelectedDate('ALL');
-                      setSelectedAthleteId('ALL');
-                    }}
-                    className="mt-4 inline-flex items-center rounded-xl bg-[#165DFF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E4AD8]"
-                  >
-                    查看全部赛程
-                  </button>
-                </div>
-              ) : (
-                groupedByTournament.map(([tourId, matches]) => {
-                  const tour = ScheduleProvider.getTournamentById(tourId);
-                  return (
-                    <div key={tourId} className="space-y-2.5">
-                      <div className="flex items-center justify-between px-1">
-                        <div className="flex items-center gap-2">
-                          <Trophy className="h-4 w-4 text-[#FF6B2C]" />
-                          <h2 className="text-sm font-extrabold text-[#0B1736]">
-                            {tour?.nameZh || tourId}
-                          </h2>
-                          {tour && (
-                            <span className="text-xs text-slate-500 hidden sm:inline">
-                              · {tour.cityZh} ({tour.startDate} ~ {tour.endDate})
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-xs font-medium text-slate-400">{matches.length} 场</span>
-                      </div>
-                      <div className="space-y-2.5">
-                        {matches.map((match) => (
-                          <MatchCard key={match.match_id} match={match} />
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })
-              )}
+            <span className="text-slate-300">|</span>
+            <div className="inline-flex items-center gap-1">
+              <Filter className="h-3.5 w-3.5 text-slate-400" />
+              <select
+                value={seriesFilter}
+                onChange={(e) => setSeriesFilter(e.target.value)}
+                aria-label="赛事系列筛选"
+                className="bg-transparent font-bold text-slate-700 focus:outline-none cursor-pointer"
+              >
+                <option value="ALL">赛事系列：全部</option>
+                <option value="MAJORS">总决赛与世界大赛</option>
+                <option value="SUPER1000">超级1000</option>
+                <option value="SUPER750">超级750</option>
+                <option value="SUPER500">超级500</option>
+                <option value="SUPER300">超级300</option>
+              </select>
             </div>
+          </div>
+        </div>
 
-            {/* Right Sidebar: Key Athletes Filter & Upcoming Super 300+ Radar */}
-            <aside className="lg:col-span-4 min-w-0 space-y-4">
-              {/* Featured Athletes Quick Filter */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-bold text-[#0B1736] flex items-center gap-1.5">
-                    <Flame className="h-4 w-4 text-[#FF6B2C]" />
-                    重点运动员比赛追踪
-                  </h3>
-                  {selectedAthleteId !== 'ALL' && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedAthleteId('ALL')}
-                      className="text-xs text-[#165DFF] hover:underline"
-                    >
-                      清除
-                    </button>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {athletes.map((a) => (
-                    <button
-                      key={a.athlete_id}
-                      type="button"
-                      onClick={() =>
-                        setSelectedAthleteId(
-                          selectedAthleteId === a.athlete_id ? 'ALL' : a.athlete_id
-                        )
-                      }
-                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
-                        selectedAthleteId === a.athlete_id
-                          ? 'border-[#165DFF] bg-[#165DFF] text-white'
-                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
-                      }`}
-                    >
-                      <span>{a.flag}</span>
-                      <span>{a.nameZh}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Upcoming Major Tournaments */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                <h3 className="text-sm font-bold text-[#0B1736] mb-3 flex items-center gap-1.5">
-                  <CalendarDays className="h-4 w-4 text-[#165DFF]" />
-                  2027 开年 Super 300+ 预告
-                </h3>
-                <div className="space-y-2.5">
-                  {tournaments
-                    .filter((t) => t.status === 'upcoming')
-                    .sort((a, b) => a.startDate.localeCompare(b.startDate))
-                    .map((t) => (
-                      <button
-                        key={t.tournament_id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedTournamentId(t.tournament_id);
-                          setActiveTab('ALL');
-                        }}
-                        className="w-full text-left rounded-xl border border-slate-100 bg-slate-50/70 hover:border-[#165DFF]/40 hover:bg-blue-50/40 p-3 transition-colors"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-[#0B1736]">{t.nameZh}</span>
-                          <span className="shrink-0 rounded bg-[#0B1736] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                            {t.level}
-                          </span>
-                        </div>
-                        <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
-                          <span>{t.cityZh} · {t.countryZh}</span>
-                          <span>{t.startDate}</span>
-                        </div>
-                      </button>
-                    ))}
-                </div>
-              </div>
-            </aside>
+        {/* Expandable Season Stats Drawer */}
+        {showStats && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded-2xl border border-blue-200 bg-blue-50/60 p-3.5 text-center">
+            <div className="rounded-xl bg-white p-2.5 border border-slate-100">
+              <div className="text-lg font-black text-[#0B1736] tabular-nums">{seasonStats.total}</div>
+              <div className="text-[11px] text-slate-500">{season}年收录重点站</div>
+            </div>
+            <div className="rounded-xl bg-white p-2.5 border border-slate-100">
+              <div className="text-lg font-black text-[#0F766E] tabular-nums">{seasonStats.s1000}</div>
+              <div className="text-[11px] text-slate-500">Super 1000</div>
+            </div>
+            <div className="rounded-xl bg-white p-2.5 border border-slate-100">
+              <div className="text-lg font-black text-[#C27803] tabular-nums">{seasonStats.s750}</div>
+              <div className="text-[11px] text-slate-500">Super 750</div>
+            </div>
+            <div className="rounded-xl bg-white p-2.5 border border-slate-100">
+              <div className="text-lg font-black text-[#B91C1C] tabular-nums">{seasonStats.majors}</div>
+              <div className="text-[11px] text-slate-500">总决赛 / 团体 / 世锦赛</div>
+            </div>
           </div>
         )}
+
+        {/* Main BadmintonCN-style Tournament Schedule Table */}
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+          {/* Table Top Banner Bar */}
+          <div className="bg-gradient-to-r from-[#0B1736] via-[#13295A] to-[#165DFF] px-4 py-2.5 text-center text-sm font-extrabold tracking-wide text-white">
+            {season}年世界羽联重点赛事一览表
+          </div>
+
+          {/* Highlight Section: Recent & Upcoming Flagship Events */}
+          {selectedMonth === 0 && seriesFilter === 'ALL' && (
+            <div>
+              <div className="bg-slate-100/90 px-4 py-2 text-xs font-bold text-slate-600 border-b border-slate-200/80 flex items-center justify-between">
+                <span>近期完赛焦点 & 即将开赛首站</span>
+                <span className="text-[11px] font-medium text-slate-400">点击右侧「签表」查看详情</span>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {spotlightTournaments.map((t) => renderTournamentRow(t, true))}
+              </div>
+            </div>
+          )}
+
+          {/* Monthly Grouped Tournament Rows */}
+          {groupedByMonth.length === 0 ? (
+            <div className="p-10 text-center text-xs text-slate-500">
+              <CalendarDays className="mx-auto h-7 w-7 text-slate-300 mb-2" />
+              <p className="font-bold text-slate-700">
+                {season}年{selectedMonth > 0 ? `${selectedMonth}月` : ''}暂无该系列重点赛事
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedMonth(0);
+                  setSeriesFilter('ALL');
+                }}
+                className="mt-3 rounded-xl bg-[#165DFF] px-4 py-1.5 text-xs font-bold text-white"
+              >
+                查看全年赛事
+              </button>
+            </div>
+          ) : (
+            groupedByMonth.map(([monthNum, list]) => (
+              <div key={monthNum}>
+                <div className="bg-slate-100/85 px-4 py-2 text-xs font-extrabold text-slate-600 border-y border-slate-200/80 flex items-center justify-between">
+                  <span>{monthNum}月赛事</span>
+                  <span className="text-[11px] font-medium text-slate-400">{list.length} 站</span>
+                </div>
+                <div className="divide-y divide-slate-100">
+                  {list.map((t) => renderTournamentRow(t, false))}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
       </div>
     </div>
   );
