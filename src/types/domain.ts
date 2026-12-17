@@ -367,9 +367,8 @@ export interface Lesson {
   setsAndReps: string;
   safetyTips: string[];
   relatedLessonIds: string[];
-  /** 站内可嵌入播放的真实公开视频源（优先 Bilibili 国内直连，可选 YouTube BWF 官方） */
+  /** 国内免梯直连、支持站内直接播放的 Bilibili 公开教学视频 BV 号 */
   embedBilibiliBvid?: string;
-  embedYoutubeId?: string;
   videoTitle?: string;
   officialVideoUrl?: string;
   officialVideoSource?: string;
@@ -380,10 +379,9 @@ export interface VideoResource {
   video_id: string;
   title: string;
   type: 'live_portal' | 'full_replay' | 'highlights' | 'classic' | 'player_focus';
-  platform: 'Bilibili 站内播放' | 'BWF TV (YouTube)' | '双源站内播放 (B站 / BWF TV)' | 'BWF 官方网站' | '央视频 / 咪咕体育';
+  platform: 'Bilibili 站内播放' | '央视频 / 咪咕体育' | 'B站羽球专区';
   url: string;
   embedBilibiliBvid?: string;
-  embedYoutubeId?: string;
   tournament_id?: string;
   match_id?: string;
   athlete_ids?: string[];

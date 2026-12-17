@@ -51,7 +51,7 @@ export const WatchPage: React.FC = () => {
             <div>
               <div className="inline-flex items-center gap-1.5 rounded-full bg-[#00D68F]/15 border border-[#00D68F]/30 px-3 py-0.5 text-[11px] font-bold text-[#00D68F] mb-1.5">
                 <Tv className="h-3.5 w-3.5" />
-                <span>支持站内直接播放（B站国内直连 + BWF TV 官方双源切换）</span>
+                <span>全部视频国内免梯直连 · 站内高清直接播放</span>
               </div>
               <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">赛事观看影院</h1>
             </div>
@@ -73,7 +73,6 @@ export const WatchPage: React.FC = () => {
               <InAppVideoPlayer
                 title={activeVideo.title}
                 bilibiliBvid={activeVideo.embedBilibiliBvid}
-                youtubeId={activeVideo.embedYoutubeId}
                 externalUrl={activeVideo.url}
                 note={activeVideo.note}
                 regionNotice={activeVideo.regionNotice}
@@ -84,14 +83,14 @@ export const WatchPage: React.FC = () => {
             <aside className="lg:col-span-4 min-w-0 rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
               <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
                 <span className="text-xs font-extrabold text-[#0B1736]">
-                  站内点播列表 ({videos.filter((v) => v.embedBilibiliBvid || v.embedYoutubeId).length} 场可直播)
+                  站内点播列表 ({videos.filter((v) => v.embedBilibiliBvid).length} 场国内直连)
                 </span>
                 <span className="text-[11px] text-[#165DFF] font-semibold">点击即播</span>
               </div>
               <div className="divide-y divide-slate-100 max-h-[380px] overflow-y-auto">
                 {videos.map((v) => {
                   const isCurrent = v.video_id === activeVideo.video_id;
-                  const canEmbed = Boolean(v.embedBilibiliBvid || v.embedYoutubeId);
+                  const canEmbed = Boolean(v.embedBilibiliBvid);
                   return (
                     <button
                       key={v.video_id}
@@ -165,7 +164,7 @@ export const WatchPage: React.FC = () => {
             const tour = vid.tournament_id
               ? ScheduleProvider.getTournamentById(vid.tournament_id)
               : undefined;
-            const canEmbed = Boolean(vid.embedBilibiliBvid || vid.embedYoutubeId);
+            const canEmbed = Boolean(vid.embedBilibiliBvid);
             const isPlaying = activeVideo?.video_id === vid.video_id;
 
             return (
@@ -260,8 +259,8 @@ export const WatchPage: React.FC = () => {
         <div className="rounded-xl border border-orange-200 bg-orange-50/70 p-3.5 flex items-start gap-2.5 text-xs text-slate-700">
           <AlertCircle className="h-4 w-4 text-[#FF6B2C] shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            <strong>版权与线路提示：</strong>
-            站内播放器支持 Bilibili（国内直连）与 BWF TV 官方 YouTube 双线路一键切换；如某线路受当前地区网络或版权策略影响，可直接在播放器右上角切换线路或点击「原站」打开。
+            <strong>国内直连播放说明：</strong>
+            本平台已全面清除需要代理访问的海外视频源，所有回放与教学视频均可在国内网络下直接站内流畅播放；正式赛事实时直播请使用央视频 / 咪咕体育等国内正规持权平台。
           </p>
         </div>
       </div>

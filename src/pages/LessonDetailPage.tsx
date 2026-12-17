@@ -130,7 +130,7 @@ export const LessonDetailPage: React.FC = () => {
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>动态动作图解</span>
+            <span>真实场地动画</span>
           </button>
           <button
             type="button"
@@ -140,7 +140,7 @@ export const LessonDetailPage: React.FC = () => {
             }`}
           >
             <Tv className="h-3.5 w-3.5" />
-            <span>站内视频示范</span>
+            <span>站内视频</span>
           </button>
         </div>
       </header>
@@ -152,9 +152,8 @@ export const LessonDetailPage: React.FC = () => {
         <InAppVideoPlayer
           title={lesson.videoTitle || `${lesson.title} · 站内示范教学`}
           bilibiliBvid={lesson.embedBilibiliBvid}
-          youtubeId={lesson.embedYoutubeId}
           externalUrl={lesson.officialVideoUrl}
-          note="可随时切换回「动态动作图解」对照慢动作分解与正误对比图。"
+          note="国内免梯直连播放，可随时切换回「真实场地动画」对照慢动作分解与正误对比图。"
         />
       )}
 
@@ -173,7 +172,7 @@ export const LessonDetailPage: React.FC = () => {
               <div className="text-xs font-extrabold text-[#0B1736] truncate">
                 站内视频跟练：{lesson.videoTitle}
               </div>
-              <div className="text-[11px] text-slate-500">点击直接在页面内播放真人教练示范</div>
+              <div className="text-[11px] text-slate-500">国内免梯直连 · 点击直接在站内播放教练示范</div>
             </div>
           </div>
           <span className="shrink-0 rounded-lg bg-[#165DFF] px-3 py-1.5 text-xs font-bold text-white">

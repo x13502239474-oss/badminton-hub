@@ -63,11 +63,11 @@ export const DATA_SOURCE_AUDIT: ProviderAuditRecord[] = [
   },
   {
     provider: 'VideoProvider',
-    targetSource: 'BWF TV (YouTube) / 官方持权转播平台',
+    targetSource: '国内免梯直连视频源（Bilibili 站内播放 / 央视频正版直播）',
     status: 'active_verified',
-    reason: '官方公开频道与官网视频页面均可合法外链跳转，并按规向用户明示地区版权限制。',
-    fallbackStrategy: '仅链接官方公开频道与正版持权入口，绝不伪造视频播放器或盗链。',
-    checkedAt: '2026-12-16',
+    reason: '全部比赛回放与教学视频均采用国内免梯直连可播的公开 Bilibili 视频源（不收录任何需梯子访问的 YouTube 视频），并接入央视频正规赛事直播入口。',
+    fallbackStrategy: '所有视频支持站内高清直接播放，无需跳转站外或使用代理工具。',
+    checkedAt: '2026-12-17',
   },
 ];
 
@@ -171,7 +171,7 @@ export const LiveTextProvider = {
       mode: 'unavailable',
       events: [],
       disclaimer:
-        '当前第三方数据源暂未提供本场实时文字直播，请通过官方 Match Centre 或 BWF TV 直播入口追踪最新赛况。',
+        '当前第三方数据源暂未提供本场实时文字直播，请通过官方赛果中心或站内视频回放追踪赛况。',
     };
   },
 };

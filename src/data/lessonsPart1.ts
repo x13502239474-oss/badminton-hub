@@ -46,8 +46,8 @@ function materialize(
       setsAndReps: s.setsAndReps,
       safetyTips: s.safety,
       relatedLessonIds: [prevId, nextId].filter(Boolean) as string[],
-      officialVideoUrl: 'https://www.youtube.com/@BWF/search?query=Shuttle%20Time',
-      officialVideoSource: 'BWF Shuttle Time 官方示范库（外链）',
+      officialVideoUrl: 'https://www.bilibili.com/video/BV16E411w7B3',
+      officialVideoSource: 'Bilibili 国内直连教学',
       tags: s.tags,
     };
   });

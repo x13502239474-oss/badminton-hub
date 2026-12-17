@@ -756,7 +756,6 @@ export const MatchDetailPage: React.FC = () => {
                 key={vid.video_id}
                 title={vid.title}
                 bilibiliBvid={vid.embedBilibiliBvid}
-                youtubeId={vid.embedYoutubeId}
                 externalUrl={vid.url}
                 note={vid.note}
                 regionNotice={vid.regionNotice}

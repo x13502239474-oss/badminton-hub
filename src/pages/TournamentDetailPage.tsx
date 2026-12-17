@@ -373,7 +373,6 @@ export const TournamentDetailPage: React.FC = () => {
                   key={v.video_id}
                   title={v.title}
                   bilibiliBvid={v.embedBilibiliBvid}
-                  youtubeId={v.embedYoutubeId}
                   externalUrl={v.url}
                   note={v.note}
                   regionNotice={v.regionNotice}

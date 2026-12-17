@@ -46,8 +46,8 @@ function materialize(
       setsAndReps: s.setsAndReps,
       safetyTips: s.safety,
       relatedLessonIds: [prevId, nextId].filter(Boolean) as string[],
-      officialVideoUrl: 'https://www.youtube.com/@BWF/search?query=BWF%20Badminton%20Tutorial',
-      officialVideoSource: 'BWF 官方频道教学与比赛示范（外链）',
+      officialVideoUrl: 'https://www.bilibili.com/video/BV1fH4y1L7aT',
+      officialVideoSource: 'Bilibili 国内直连教学',
       tags: s.tags,
     };
   });

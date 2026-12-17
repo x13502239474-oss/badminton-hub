@@ -153,7 +153,7 @@ export const MATCHES: Match[] = [
       WTF_2026_PROV.updatedAt
     ),
     officialMatchUrl: 'https://bwfworldtourfinals.bwfbadminton.com/',
-    video_ids: ['vid-wtf-2026-ms-final', 'vid-bwf-tv-channel'],
+    video_ids: ['vid-wtf-2026-ms-final', 'vid-cn-official-broadcast'],
     provenance: WTF_2026_PROV,
   },
   {
@@ -232,7 +232,7 @@ export const MATCHES: Match[] = [
       WTF_2026_PROV.updatedAt
     ),
     officialMatchUrl: 'https://bwfworldtourfinals.bwfbadminton.com/',
-    video_ids: ['vid-wtf-2026-ws-final', 'vid-bwf-tv-channel'],
+    video_ids: ['vid-wtf-2026-ws-final', 'vid-cn-official-broadcast'],
     provenance: WTF_2026_PROV,
   },
   {
@@ -313,7 +313,7 @@ export const MATCHES: Match[] = [
       WTF_2026_PROV.updatedAt
     ),
     officialMatchUrl: 'https://bwfworldtourfinals.bwfbadminton.com/',
-    video_ids: ['vid-wtf-2026-wd-final', 'vid-bwf-tv-channel'],
+    video_ids: ['vid-wtf-2026-wd-final', 'vid-cn-official-broadcast'],
     provenance: WTF_2026_PROV,
   },
   {
@@ -705,7 +705,7 @@ export const MATCHES: Match[] = [
     liveTextMode: 'unavailable',
     liveText: [],
     officialMatchUrl: 'https://bwfworldtour.bwfbadminton.com/calendar/',
-    video_ids: ['vid-bwf-tv-channel'],
+    video_ids: ['vid-cn-official-broadcast'],
     provenance: UPCOMING_2027_PROV,
   },
   {
@@ -737,7 +737,7 @@ export const MATCHES: Match[] = [
     liveTextMode: 'unavailable',
     liveText: [],
     officialMatchUrl: 'https://bwfworldtour.bwfbadminton.com/calendar/',
-    video_ids: ['vid-bwf-tv-channel'],
+    video_ids: ['vid-cn-official-broadcast'],
     provenance: UPCOMING_2027_PROV,
   },
   {
@@ -769,7 +769,7 @@ export const MATCHES: Match[] = [
     liveTextMode: 'unavailable',
     liveText: [],
     officialMatchUrl: 'https://bwfworldtour.bwfbadminton.com/calendar/',
-    video_ids: ['vid-bwf-tv-channel'],
+    video_ids: ['vid-cn-official-broadcast'],
     provenance: UPCOMING_2027_PROV,
   },
   {
@@ -801,7 +801,7 @@ export const MATCHES: Match[] = [
     liveTextMode: 'unavailable',
     liveText: [],
     officialMatchUrl: 'https://bwfworldtour.bwfbadminton.com/calendar/',
-    video_ids: ['vid-bwf-tv-channel'],
+    video_ids: ['vid-cn-official-broadcast'],
     provenance: UPCOMING_2027_PROV,
   },
 ];
