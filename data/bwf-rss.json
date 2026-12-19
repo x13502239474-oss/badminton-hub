@@ -1,0 +1,20 @@
+{
+  "syncedAt": "2026-12-16T14:44:32.487Z",
+  "freshness": "scheduled",
+  "note": "由官方 BWF 公开 RSS 自动同步，仅保留标题、摘要、发布时间与原文链接，不全文转载。",
+  "feeds": [
+    {
+      "source": "BWF World Tour 官网 RSS",
+      "url": "https://bwfworldtour.bwfbadminton.com/feed/",
+      "status": "ok",
+      "count": 0
+    },
+    {
+      "source": "BWF 世界羽联官网 RSS",
+      "url": "https://bwfbadminton.com/feed/",
+      "status": "ok",
+      "count": 0
+    }
+  ],
+  "items": []
+}
