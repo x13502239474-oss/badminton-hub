@@ -130,7 +130,7 @@ export const LessonDetailPage: React.FC = () => {
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>真实场地动画</span>
+            <span>高清图解演示</span>
           </button>
           <button
             type="button"

@@ -44,7 +44,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,json,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,ico,json,woff2}'],
         runtimeCaching: [
           {
             urlPattern: /\/data\/.*\.json$/,
