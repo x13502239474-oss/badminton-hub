@@ -175,7 +175,7 @@ export const AcademyPage: React.FC = () => {
           to={`/academy/${lesson.lesson_id}`}
           className="relative w-24 h-14 sm:w-28 sm:h-16 shrink-0 rounded-xl overflow-hidden block"
         >
-          <LessonThumbSvg type={lesson.diagramType} />
+          <LessonThumbSvg lessonId={lesson.lesson_id} type={lesson.diagramType} />
           <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1.5 py-0.2 text-[10px] font-bold text-[#00D68F] tabular-nums">
             第{lesson.order}课
           </span>
@@ -358,7 +358,13 @@ export const AcademyPage: React.FC = () => {
                           </span>
                         )}
                       </div>
-                      <div className="mt-1 text-sm sm:text-base font-black">{stage.title}</div>
+                      <div
+                        className={`mt-1 text-sm sm:text-base font-black ${
+                          isSelected ? 'text-white' : 'text-[#0B1736]'
+                        }`}
+                      >
+                        {stage.title}
+                      </div>
                       <div
                         className={`mt-0.5 text-[11px] leading-snug ${
                           isSelected ? 'text-slate-300' : 'text-slate-500'

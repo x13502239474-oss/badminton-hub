@@ -1,187 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Eye, Pause, Play, RotateCcw, Sparkles, XCircle } from 'lucide-react';
+import {
+  FALLBACK_CUES,
+  LESSON_COURT_PLAYS,
+  LESSON_PHOTO_MAP,
+  LESSON_SIDE_VISUALS,
+} from '../data/lessonVisualConfig';
+import type {
+  CourtPlaySpec,
+  PhotoLessonSpec,
+  SideInfographicKind,
+} from '../data/lessonVisualConfig';
 import type { DiagramType } from '../types/domain';
-
-interface StepCue {
-  shortTitle: string;
-  tag: string;
-}
-
-const STEP_CUES: Record<DiagramType, StepCue[]> = {
-  overhead_clear: [
-    { shortTitle: '① 侧身架拍', tag: '左肩对网 · 抬肘高举' },
-    { shortTitle: '② 蹬转倒拍', tag: '转髋展胸 · 拍头下垂蓄力' },
-    { shortTitle: '③ 最高点鞭打', tag: '顶肘伸臂 · 小臂内旋击球' },
-    { shortTitle: '④ 随挥回中', tag: '左下收拍 · 右脚顺势前迈' },
-  ],
-  smash_angle: [
-    { shortTitle: '① 退至球后', tag: '侧身蓄力 · 屈膝蹬地' },
-    { shortTitle: '② 腾空反弓', tag: '空中展腹 · 拍头后倒' },
-    { shortTitle: '③ 高点陡峭下压', tag: '身前击球 · 鞭打砸向地板' },
-    { shortTitle: '④ 缓冲落地跟进', tag: '前脚掌着地 · 准备封网' },
-  ],
-  grip_forehand: [
-    { shortTitle: '① 握手式贴合', tag: '拍框垂直立于地面（看窄边）' },
-    { shortTitle: '② 虎口对准斜棱', tag: '绿色 V 字槽对准窄面斜棱' },
-    { shortTitle: '③ 食指微上移', tag: '呈扣扳机状 · 掌心留空松握' },
-    { shortTitle: '④ 触球瞬间骤抓', tag: '后三指捏紧配合小臂内旋' },
-  ],
-  grip_backhand: [
-    { shortTitle: '① 轻捻转柄', tag: '由正手向外微捻约 30°' },
-    { shortTitle: '② 拇指顶住宽面', tag: '大拇指指腹平贴宽面发力' },
-    { shortTitle: '③ 掌心保留空隙', tag: '四指并拢轻扣 · 勿死攥' },
-    { shortTitle: '④ 拇指前顶爆发', tag: '配合小臂外旋与后三指回扣' },
-  ],
-  serve_trajectory: [
-    { shortTitle: '① 肘部抬离身体', tag: '反手拇指顶宽面 · 持球手前伸' },
-    { shortTitle: '② 低于 1.15m 红线', tag: '击球点严格低于腰肋虚线高度' },
-    { shortTitle: '③ 平稳轻推贴网', tag: '手腕锁稳 · 落入前发球线内角' },
-    { shortTitle: '④ 同动作偷发后场', tag: '突然加速平快越顶压后发球线' },
-  ],
-  drop_net: [
-    { shortTitle: '① 提前上网抢高点', tag: '手臂前伸 · 拍面接近网带上沿' },
-    { shortTitle: '② 松指轻托卸力', tag: '手指放松缓冲来球冲力' },
-    { shortTitle: '③ 斜切球托滚网', tag: '拍面轻抹制造翻滚贴网下坠' },
-    { shortTitle: '④ 举拍紧盯网前', tag: '防对手回放或抓扑半高挑球' },
-  ],
-  lift_defense: [
-    { shortTitle: '① 低重心宽站位', tag: '双脚宽于肩 · 屈膝压低重心' },
-    { shortTitle: '② 反手高举护身', tag: '拍面提前迎在胸前与腰腹前' },
-    { shortTitle: '③ 轻迎卸力挡网', tag: '短促缓冲将重杀挡落网前' },
-    { shortTitle: '④ 外旋顶回底线', tag: '借力发力高深挑回对方后场' },
-  ],
-  drive_flat: [
-    { shortTitle: '① 半蹲高举拍', tag: '拍头始终高于胸口绝不垂拍' },
-    { shortTitle: '② 身前极短引拍', tag: '不抡大臂 · 靠小臂与手指爆发' },
-    { shortTitle: '③ 贴网水平快抽', tag: '紧擦球网平飞压迫对手' },
-    { shortTitle: '④ 零延迟连续抽挡', tag: '击球后立刻回位接下一拍' },
-  ],
-  footwork_six_point: [
-    { shortTitle: '① 中心启动步', tag: '前发球线后 1.3m 分腿蓄力' },
-    { shortTitle: '② 两步上网', tag: '垫步+持拍腿弓箭步抢前角' },
-    { shortTitle: '③ 侧身退后场', tag: '并步急退底角+蹬转回位' },
-    { shortTitle: '④ 弹回动态中心', tag: '每拍必回中 · 覆盖六大点' },
-  ],
-  footwork_step: [
-    { shortTitle: '① 持拍腿跨步', tag: '上网最后一步必出持拍侧右腿' },
-    { shortTitle: '② 脚跟先着地', tag: '脚跟过渡全脚掌平稳制动' },
-    { shortTitle: '③ 膝盖不超脚尖', tag: '对齐绿色参考线保护膝关节' },
-    { shortTitle: '④ 准备姿势衔接', tag: '双脚宽于肩 · 屈膝高举拍' },
-  ],
-  drill_multiball: [
-    { shortTitle: '① 中心警觉', tag: '中场高举拍盯喂球手节奏' },
-    { shortTitle: '② 抢扑网前', tag: '两步冲到前发球线抢高点' },
-    { shortTitle: '③ 退守底角', tag: '侧身退至后场重杀或劈吊' },
-    { shortTitle: '④ 20球循环', tag: '保质控间歇 · 及时清散球' },
-  ],
-  singles_zone: [
-    { shortTitle: '① 单打动态回中', tag: '中线偏后 1.3m 居中微偏' },
-    { shortTitle: '② 压深反手底角', tag: '直压单打内边线+最外底线' },
-    { shortTitle: '③ 劈吊/放前角', tag: '纵向 13.4m 拉开前后重心' },
-    { shortTitle: '④ 抓空档突击', tag: '逼出半高球一拍突击得分' },
-  ],
-  doubles_attack: [
-    { shortTitle: '① 前三拍压制', tag: '发 1 号内角抢网前主动权' },
-    { shortTitle: '② 前后进攻阵型', tag: '前场封前发球线 · 后场重杀' },
-    { shortTitle: '③ 攻中路结合部', tag: '直打对方两人中线缝隙' },
-    { shortTitle: '④ 杀上网轮转', tag: '后场前压封网 · 前场撤后补位' },
-  ],
-  doubles_defense: [
-    { shortTitle: '① 起高即退平行', tag: '两人迅速落位中后场左右半区' },
-    { shortTitle: '② 护中路结合部', tag: '正手侧优先喊「我来」防撞拍' },
-    { shortTitle: '③ 接杀挡网前', tag: '轻卸力落入对方前发球线内' },
-    { shortTitle: '④ 挡网跟进转攻', tag: '挡网人压上网 · 搭档退后进攻' },
-  ],
-  ready_stance: [
-    { shortTitle: '① 双脚宽于肩', tag: '屈膝沉髋 · 重心压在前脚掌' },
-    { shortTitle: '② 胸前高举拍', tag: '拍头高于手腕随时迎击' },
-    { shortTitle: '③ 护膝弓箭步', tag: '上网制动膝盖与脚尖同向' },
-    { shortTitle: '④ 盯对手拍面', tag: '比盯地板快 0.2 秒启动' },
-  ],
-  court_overview: [
-    { shortTitle: '① 标准尺寸', tag: '全长 13.40m × 双打宽 6.10m' },
-    { shortTitle: '② 单打区「细长」', tag: '内边线 (5.18m) + 最外底线' },
-    { shortTitle: '③ 双打发球「短胖」', tag: '外边线 (6.10m) + 内后发球线' },
-    { shortTitle: '④ 前发球线与中线', tag: '距网 1.98m · 偶右奇左斜发' },
-  ],
-};
-
-interface IllustrationSpec {
-  imgSrc: string;
-  badge: string;
-  subtitle: string;
-  compareImg?: string;
-  leftCaption?: string;
-  rightCaption?: string;
-  hasCourtTrajectory?: boolean;
-}
-
-/** 真实手部特写与人体动作教材插图映射表（直观易懂，彻底告别抽象几何与火柴人） */
-const REAL_ILLUSTRATIONS: Partial<Record<DiagramType, IllustrationSpec>> = {
-  grip_forehand: {
-    imgSrc: './images/lessons/grip-forehand.jpg',
-    badge: '真实手部特写 · 正手握手式',
-    subtitle: '像握手一样自然握拍：绿色 V 字虎口对准窄棱，拍框立直看窄边，小臂可自由内旋发力',
-    compareImg: './images/lessons/grip-compare.jpg',
-    leftCaption: '✓ 正确：握手式立拍（食指微上移，拍面垂直）',
-    rightCaption: '✗ 错误：苍蝇拍平握（拳头死攥，拍面朝正前）',
-  },
-  grip_backhand: {
-    imgSrc: './images/lessons/grip-backhand.jpg',
-    badge: '真实手部特写 · 反手拇指顶宽面',
-    subtitle: '大拇指指腹平贴拍柄宽面作为顶推支点，其余四指自然回扣，掌心留出空间',
-    compareImg: './images/lessons/grip-compare.jpg',
-    leftCaption: '✓ 正确：掌心留空、灵活捻动转换正反手',
-    rightCaption: '✗ 错误：掌心贴死握柄、手腕僵硬无法外旋',
-  },
-  overhead_clear: {
-    imgSrc: './images/lessons/overhead-clear.jpg',
-    badge: '4 帧真人动作连拍 · 正手高远球发力链',
-    subtitle: '从左至右依次对应：① 侧身架拍 → ② 转体倒拍蓄力 → ③ 最高点伸臂内旋击球 → ④ 随挥收拍',
-    hasCourtTrajectory: true,
-  },
-  smash_angle: {
-    imgSrc: './images/lessons/smash-jump.jpg',
-    badge: '3 帧真人动作连拍 · 腾空反弓杀球',
-    subtitle: '从左至右：① 侧身蹬地蓄力 → ② 空中反弓身前最高点陡峭下压 → ③ 前脚掌缓冲落地跟进',
-    hasCourtTrajectory: true,
-  },
-  footwork_step: {
-    imgSrc: './images/lessons/lunge-footwork.jpg',
-    badge: '真人动作双图 · 护膝弓箭步 & 启动准备',
-    subtitle: '左图：上网持拍腿脚跟先着地、膝盖严格不超过绿线脚尖；右图：宽站距屈膝高举拍准备',
-    hasCourtTrajectory: true,
-  },
-  ready_stance: {
-    imgSrc: './images/lessons/lunge-footwork.jpg',
-    badge: '真人姿态示范 · 准备姿势 & 护膝弓箭步',
-    subtitle: '右图展示标准准备姿势（双脚宽于肩、屈膝沉髋、胸前高举拍）；左图展示上网制动标准护膝角度',
-  },
-  serve_trajectory: {
-    imgSrc: './images/lessons/serve-net.jpg',
-    badge: '真人双图示范 · 反手发球 & 网前搓放',
-    subtitle: '左图：反手发球严格低于橙色 1.15m 虚线高度；右图：网前高点轻托过网带',
-    hasCourtTrajectory: true,
-  },
-  drop_net: {
-    imgSrc: './images/lessons/serve-net.jpg',
-    badge: '真人手部特写 · 网前贴网搓放与发球手感',
-    subtitle: '重点看右图：抢占网带上方高点，手指放松斜切球托制造翻滚，过网即坠',
-    hasCourtTrajectory: true,
-  },
-  lift_defense: {
-    imgSrc: './images/lessons/defense-drive.jpg',
-    badge: '真人姿态示范 · 低重心接杀防守 & 平抽挡',
-    subtitle: '重点看左图：宽站距压低重心、反手提前迎在身前卸力挡网或外旋顶后场',
-    hasCourtTrajectory: true,
-  },
-  drive_flat: {
-    imgSrc: './images/lessons/defense-drive.jpg',
-    badge: '真人姿态示范 · 中场平抽挡 & 接杀防守',
-    subtitle: '重点看右图：半蹲高举拍、身前短促爆发水平快抽，贴网平飞压迫对手',
-    hasCourtTrajectory: true,
-  },
-};
 
 /**
  * 严格按世界羽联（BWF）标准 1:1 等比绘制的俯视羽毛球场
@@ -193,6 +23,21 @@ const RealTopCourt: React.FC<{
   children?: React.ReactNode;
 }> = ({ highlightMode = 'none', showDimensions = false, children }) => (
   <svg viewBox="0 0 620 330" className="w-full h-auto rounded-xl bg-[#0A192F]">
+    <defs>
+      <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#00D68F" />
+      </marker>
+      <marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#FF6B2C" />
+      </marker>
+      <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#60A5FA" />
+      </marker>
+      <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#94A3B8" />
+      </marker>
+    </defs>
+
     <rect width="620" height="330" fill="#0A192F" />
     <rect x="34" y="36" width="552" height="268" rx="6" fill="#0E7C5B" stroke="#10B981" strokeOpacity="0.35" strokeWidth="1.5" />
 
@@ -206,6 +51,7 @@ const RealTopCourt: React.FC<{
       </>
     )}
 
+    {/* BWF Official Court Lines */}
     <rect x="55" y="54" width="510" height="232" fill="none" stroke="#FFFFFF" strokeWidth="2.2" />
     <line x1="55" y1="71.5" x2="565" y2="71.5" stroke="#FFFFFF" strokeWidth="1.6" />
     <line x1="55" y1="268.5" x2="565" y2="268.5" stroke="#FFFFFF" strokeWidth="1.6" />
@@ -216,18 +62,19 @@ const RealTopCourt: React.FC<{
     <line x1="55" y1="170" x2="235" y2="170" stroke="#FFFFFF" strokeWidth="1.6" />
     <line x1="385" y1="170" x2="565" y2="170" stroke="#FFFFFF" strokeWidth="1.6" />
 
+    {/* Center Net + Net Posts */}
     <line x1="310" y1="48" x2="310" y2="292" stroke="#0F172A" strokeWidth="6" strokeOpacity="0.45" />
     <line x1="310" y1="48" x2="310" y2="292" stroke="#F8FAFC" strokeWidth="2.6" />
     <line x1="310" y1="48" x2="310" y2="292" stroke="#00D68F" strokeWidth="1.4" strokeDasharray="5 4" />
     <circle cx="310" cy="48" r="3.5" fill="#CBD5E1" stroke="#0F172A" strokeWidth="1" />
     <circle cx="310" cy="292" r="3.5" fill="#CBD5E1" stroke="#0F172A" strokeWidth="1" />
 
-    <text x="310" y="317" textAnchor="middle" fill="#94A3B8" fontSize="10.5" fontWeight="600">
-      BWF 标准场地等比图：全长 13.40m × 双打宽 6.10m（单打内线 5.18m · 前发球线 1.98m · 后发球线 0.76m）
+    <text x="310" y="318" textAnchor="middle" fill="#94A3B8" fontSize="10.2" fontWeight="600">
+      BWF 标准场地 1:1 等比图：13.40m × 6.10m（单打内线 5.18m · 前发球线 1.98m · 后发球线 0.76m）
     </text>
 
     {showDimensions && (
-      <g fill="#E2E8F0" fontSize="9.5" fontWeight="600" opacity="0.9">
+      <g fill="#E2E8F0" fontSize="9.5" fontWeight="600" opacity="0.92">
         <text x="145" y="114" textAnchor="middle">左发球区 (奇)</text>
         <text x="145" y="232" textAnchor="middle">右发球区 (偶)</text>
         <text x="272" y="173" textAnchor="middle" fill="#A7F3D0">前场区</text>
@@ -240,8 +87,17 @@ const RealTopCourt: React.FC<{
   </svg>
 );
 
-/** 真实比例侧视球路轨迹图（仅用于查看弧线对比） */
-const RealSideTrajectory: React.FC<{ type: DiagramType }> = ({ type }) => (
+function getMarkerUrl(color: string): string {
+  if (color === '#FF6B2C') return 'url(#arr-orange)';
+  if (color === '#60A5FA') return 'url(#arr-blue)';
+  if (color === '#94A3B8') return 'url(#arr-slate)';
+  return 'url(#arr-green)';
+}
+
+/** 真实比例侧视球路弧线图（用于从动作图切换对照飞行弧线） */
+const RealSideTrajectory: React.FC<{
+  arcType: NonNullable<PhotoLessonSpec['sideArcType']>;
+}> = ({ arcType }) => (
   <svg viewBox="0 0 620 260" className="w-full h-auto rounded-xl bg-[#0A192F]">
     <rect width="620" height="260" fill="#0A192F" />
     <rect x="42" y="218" width="536" height="8" rx="2" fill="#0E7C5B" />
@@ -260,87 +116,417 @@ const RealSideTrajectory: React.FC<{ type: DiagramType }> = ({ type }) => (
         </text>
       </g>
     ))}
-    {/* Real Net (1.524m -> 58px -> y: 160..218) */}
     <rect x="307" y="162" width="6" height="29" fill="#FFFFFF" fillOpacity="0.2" stroke="#CBD5E1" strokeWidth="1" />
     <line x1="310" y1="160" x2="310" y2="218" stroke="#E2E8F0" strokeWidth="2.5" />
     <rect x="306" y="159" width="8" height="4" rx="1" fill="#FFFFFF" />
 
-    {type === 'overhead_clear' && (
+    {arcType === 'clear' && (
       <>
         <path d="M 110 102 Q 330 6 550 216" fill="none" stroke="#00D68F" strokeWidth="3.2" />
         <path d="M 110 102 Q 330 78 545 216" fill="none" stroke="#60A5FA" strokeWidth="2.2" strokeDasharray="6 4" />
         <text x="335" y="42" textAnchor="middle" fill="#00D68F" fontSize="11.5" fontWeight="700">标准高远球：高弧线直压对方底线</text>
-        <text x="335" y="102" textAnchor="middle" fill="#60A5FA" fontSize="11">平高球：快速低平越顶突击</text>
+        <text x="335" y="102" textAnchor="middle" fill="#60A5FA" fontSize="11">平高球：低平越顶突击</text>
       </>
     )}
-    {type === 'smash_angle' && (
+    {arcType === 'drop' && (
       <>
-        <line x1="145" y1="88" x2="465" y2="216" stroke="#FF6B2C" strokeWidth="3.5" />
-        <line x1="145" y1="88" x2="405" y2="216" stroke="#00D68F" strokeWidth="2.4" strokeDasharray="5 4" />
-        <text x="395" y="138" fill="#FF8C5A" fontSize="11.5" fontWeight="700">重杀陡峭下压线路</text>
-        <text x="275" y="152" fill="#00D68F" fontSize="11">点杀 / 劈杀落点更尖</text>
+        <path d="M 115 102 Q 290 120 365 216" fill="none" stroke="#00D68F" strokeWidth="3.2" />
+        <path d="M 115 102 Q 330 10 548 216" fill="none" stroke="#60A5FA" strokeWidth="1.8" strokeDasharray="5 5" opacity="0.65" />
+        <text x="275" y="132" textAnchor="middle" fill="#00D68F" fontSize="11.5" fontWeight="700">吊球：同源架拍、贴网坠落前发球线</text>
+        <text x="415" y="46" textAnchor="middle" fill="#60A5FA" fontSize="10.5">对照：高远球弧线</text>
       </>
     )}
-    {(type === 'serve_trajectory' || type === 'drop_net') && (
+    {arcType === 'smash' && (
+      <>
+        <line x1="145" y1="84" x2="460" y2="216" stroke="#FF6B2C" strokeWidth="3.5" />
+        <line x1="145" y1="84" x2="395" y2="216" stroke="#00D68F" strokeWidth="2.4" strokeDasharray="5 4" />
+        <text x="395" y="134" fill="#FF8C5A" fontSize="11.5" fontWeight="700">重杀陡峭下压路线</text>
+        <text x="265" y="156" fill="#00D68F" fontSize="11">点杀 / 劈杀落点更尖</text>
+      </>
+    )}
+    {arcType === 'serve_fh' && (
+      <>
+        <line x1="120" y1="174" x2="305" y2="174" stroke="#FF6B2C" strokeWidth="1.5" strokeDasharray="5 4" />
+        <text x="122" y="167" fill="#FF8C5A" fontSize="10.5" fontWeight="700">1.15m 合法发球线</text>
+        <path d="M 190 182 Q 375 10 556 216" fill="none" stroke="#00D68F" strokeWidth="3.2" />
+        <text x="385" y="52" textAnchor="middle" fill="#00D68F" fontSize="11.5" fontWeight="700">正手发高远球：高弧直坠对方单打底线</text>
+      </>
+    )}
+    {(arcType === 'serve_bh' || arcType === 'net') && (
       <>
         <line x1="130" y1="174" x2="305" y2="174" stroke="#FF6B2C" strokeWidth="1.5" strokeDasharray="5 4" />
-        <text x="132" y="167" fill="#FF8C5A" fontSize="10.5" fontWeight="700">1.15m 合法发球线</text>
+        <text x="132" y="167" fill="#FF8C5A" fontSize="10.5" fontWeight="700">1.15m 规则高度线</text>
         <path d="M 225 178 Q 310 144 392 216" fill="none" stroke="#00D68F" strokeWidth="3" />
         <path d="M 225 178 Q 380 48 536 216" fill="none" stroke="#60A5FA" strokeWidth="2.2" strokeDasharray="5 4" />
-        <text x="395" y="148" fill="#00D68F" fontSize="11" fontWeight="700">贴网小球 / 搓放</text>
-        <text x="415" y="92" fill="#60A5FA" fontSize="11">反手偷后场</text>
+        <text x="415" y="146" fill="#00D68F" fontSize="11" fontWeight="700">贴网小球 / 搓放</text>
+        <text x="425" y="88" fill="#60A5FA" fontSize="11">同动作偷后场</text>
       </>
     )}
-    {(type === 'lift_defense' || type === 'drive_flat' || type === 'footwork_step') && (
+    {(arcType === 'drive' || arcType === 'defense') && (
       <>
         <line x1="175" y1="154" x2="495" y2="158" stroke="#00D68F" strokeWidth="3" />
         <path d="M 185 186 Q 272 146 342 216" fill="none" stroke="#FF6B2C" strokeWidth="2.4" strokeDasharray="5 4" />
         <path d="M 185 186 Q 375 20 548 216" fill="none" stroke="#60A5FA" strokeWidth="2.5" />
-        <text x="390" y="144" fill="#00D68F" fontSize="11" fontWeight="700">贴网平抽挡</text>
-        <text x="380" y="68" fill="#60A5FA" fontSize="11">接杀顶深后场</text>
+        <text x="395" y="144" fill="#00D68F" fontSize="11" fontWeight="700">贴网平抽 / 平推</text>
+        <text x="380" y="64" fill="#60A5FA" fontSize="11">接杀顶深底线</text>
       </>
     )}
   </svg>
 );
 
+/** 8 套专属侧视球路/规则/力学精讲图（每课独立绘制） */
+const SideInfographicSvg: React.FC<{ kind: SideInfographicKind }> = ({ kind }) => {
+  if (kind === 'sport_intro') {
+    return (
+      <svg viewBox="0 0 620 270" className="w-full h-auto rounded-xl bg-[#0A192F]">
+        <rect width="620" height="270" fill="#0A192F" />
+        <text x="310" y="30" textAnchor="middle" fill="#FFFFFF" fontSize="14" fontWeight="800">
+          羽毛球运动核心国际标准一览（BWF Official）
+        </text>
+        {[
+          { x: 24, title: '世界最快球拍运动', val: '493+ km/h', sub: '职业重杀初速极高、空气阻力速降', accent: '#00D68F' },
+          { x: 172, title: '标准天然羽球', val: '16 片羽毛', sub: '重 4.74–5.50g · 软木球托定心', accent: '#60A5FA' },
+          { x: 320, title: '标准球网高度', val: '1.524 米', sub: '场地中央 1.524m · 网柱 1.55m', accent: '#FF6B2C' },
+          { x: 468, title: '奥运五大单项', val: '单/双/混', sub: '男单 · 女单 · 男双 · 女双 · 混双', accent: '#A78BFA' },
+        ].map((card) => (
+          <g key={card.title} transform={`translate(${card.x}, 50)`}>
+            <rect width="128" height="118" rx="12" fill="#13234D" stroke={card.accent} strokeOpacity="0.65" strokeWidth="1.5" />
+            <text x="64" y="26" textAnchor="middle" fill="#94A3B8" fontSize="10" fontWeight="700">{card.title}</text>
+            <text x="64" y="62" textAnchor="middle" fill={card.accent} fontSize="18" fontWeight="900">{card.val}</text>
+            <text x="64" y="92" textAnchor="middle" fill="#CBD5E1" fontSize="9.2">{card.sub.slice(0, 10)}</text>
+            <text x="64" y="106" textAnchor="middle" fill="#CBD5E1" fontSize="9.2">{card.sub.slice(10)}</text>
+          </g>
+        ))}
+        {/* Bottom Court Scale Strip */}
+        <rect x="24" y="190" width="572" height="58" rx="12" fill="#0E7C5B" fillOpacity="0.32" stroke="#00D68F" strokeOpacity="0.45" />
+        <line x1="56" y1="224" x2="564" y2="224" stroke="#FFFFFF" strokeWidth="2" />
+        <line x1="310" y1="202" x2="310" y2="232" stroke="#00D68F" strokeWidth="2.5" />
+        <circle cx="56" cy="224" r="4" fill="#FFFFFF" />
+        <circle cx="564" cy="224" r="4" fill="#FFFFFF" />
+        <text x="180" y="214" textAnchor="middle" fill="#E2E8F0" fontSize="10.5" fontWeight="700">本方半场 6.70m</text>
+        <text x="440" y="214" textAnchor="middle" fill="#E2E8F0" fontSize="10.5" fontWeight="700">对方半场 6.70m</text>
+        <text x="310" y="242" textAnchor="middle" fill="#A7F3D0" fontSize="10" fontWeight="700">全长 13.40m × 宽 6.10m · 隔网无身体接触、全年龄友好</text>
+      </svg>
+    );
+  }
+
+  if (kind === 'scoring_21') {
+    return (
+      <svg viewBox="0 0 620 270" className="w-full h-auto rounded-xl bg-[#0A192F]">
+        <rect width="620" height="270" fill="#0A192F" />
+        <text x="310" y="30" textAnchor="middle" fill="#FFFFFF" fontSize="14" fontWeight="800">
+          BWF 21 分每球得分制流程图（三局两胜）
+        </text>
+        {[
+          { x: 24, step: 'STEP 1', val: '0 → 11 分', desc: '每球得分 · 11分间歇60秒', color: '#165DFF' },
+          { x: 174, step: 'STEP 2', val: '11 → 21 分', desc: '先到21分且领先≥2分胜', color: '#00D68F' },
+          { x: 324, step: 'DEUCE', val: '20 - 20 平', desc: '加分赛 · 须净胜2分赢局', color: '#FF6B2C' },
+          { x: 474, step: 'CAP 封顶', val: '29 - 29 平', desc: '一球决胜 · 先到30分直接赢', color: '#F59E0B' },
+        ].map((b, idx) => (
+          <g key={b.step}>
+            <g transform={`translate(${b.x}, 52)`}>
+              <rect width="122" height="108" rx="12" fill="#13234D" stroke={b.color} strokeWidth="1.8" />
+              <text x="61" y="24" textAnchor="middle" fill={b.color} fontSize="10" fontWeight="800">{b.step}</text>
+              <text x="61" y="58" textAnchor="middle" fill="#FFFFFF" fontSize="16" fontWeight="900">{b.val}</text>
+              <text x="61" y="88" textAnchor="middle" fill="#CBD5E1" fontSize="9.5">{b.desc}</text>
+            </g>
+            {idx < 3 && (
+              <path d={`M ${b.x + 126} 106 L ${b.x + 146} 106`} stroke="#94A3B8" strokeWidth="2" />
+            )}
+          </g>
+        ))}
+        {/* Even / Odd Serve Reminder */}
+        <rect x="24" y="182" width="280" height="66" rx="12" fill="#0E7C5B" fillOpacity="0.3" stroke="#00D68F" />
+        <text x="164" y="206" textAnchor="middle" fill="#00D68F" fontSize="12" fontWeight="800">发球方得分 = 偶数 (0, 2, 4...)</text>
+        <text x="164" y="228" textAnchor="middle" fill="#FFFFFF" fontSize="11">站「右发球区」向对方右发球区斜发</text>
+
+        <rect x="316" y="182" width="280" height="66" rx="12" fill="#1E3A8A" fillOpacity="0.4" stroke="#60A5FA" />
+        <text x="456" y="206" textAnchor="middle" fill="#60A5FA" fontSize="12" fontWeight="800">发球方得分 = 奇数 (1, 3, 5...)</text>
+        <text x="456" y="228" textAnchor="middle" fill="#FFFFFF" fontSize="11">站「左发球区」向对方左发球区斜发</text>
+      </svg>
+    );
+  }
+
+  if (kind === 'serve_rules_115') {
+    return (
+      <svg viewBox="0 0 620 270" className="w-full h-auto rounded-xl bg-[#0A192F]">
+        <rect width="620" height="270" fill="#0A192F" />
+        {/* Floor */}
+        <rect x="38" y="222" width="544" height="8" rx="2" fill="#0E7C5B" />
+        <line x1="50" y1="222" x2="570" y2="222" stroke="#FFFFFF" strokeWidth="2" />
+        {/* Net */}
+        <line x1="340" y1="128" x2="340" y2="222" stroke="#E2E8F0" strokeWidth="3" />
+        <text x="340" y="118" textAnchor="middle" fill="#CBD5E1" fontSize="10.5" fontWeight="700">球网 1.524m</text>
+        {/* 1.15m Official Legal Line */}
+        <line x1="50" y1="152" x2="570" y2="152" stroke="#FF6B2C" strokeWidth="2" strokeDasharray="6 4" />
+        <rect x="440" y="134" width="128" height="22" rx="6" fill="#FF6B2C" />
+        <text x="504" y="149" textAnchor="middle" fill="#FFFFFF" fontSize="10.5" fontWeight="800">1.15m 合法发球红线</text>
+        {/* Legal Zone Green */}
+        <rect x="60" y="154" width="265" height="66" fill="#00D68F" fillOpacity="0.16" />
+        <text x="192" y="192" textAnchor="middle" fill="#00D68F" fontSize="13" fontWeight="900">✓ 合法击球区（整球低于 1.15m）</text>
+        {/* Illegal Zone Red */}
+        <rect x="60" y="72" width="265" height="78" fill="#EF4444" fillOpacity="0.14" />
+        <text x="192" y="112" textAnchor="middle" fill="#FCA5A5" fontSize="12.5" fontWeight="800">✗ 过腰/超高违例（高于 1.15m）</text>
+        {/* Legal Serve Trajectory */}
+        <path d="M 225 170 Q 340 118 445 220" fill="none" stroke="#00D68F" strokeWidth="3" />
+        <circle cx="225" cy="170" r="6" fill="#00D68F" stroke="#FFFFFF" strokeWidth="1.5" />
+        {/* 3 Rules Bottom */}
+        <text x="310" y="252" textAnchor="middle" fill="#E2E8F0" fontSize="10.5" fontWeight="700">
+          四大铁律：① 整球 ≤ 1.15m  ② 必须先击球托  ③ 双脚不踩线不离地  ④ 向前挥拍连续无二次停顿
+        </text>
+      </svg>
+    );
+  }
+
+  if (kind === 'net_tumble_physics') {
+    return (
+      <svg viewBox="0 0 620 270" className="w-full h-auto rounded-xl bg-[#0A192F]">
+        <rect width="620" height="270" fill="#0A192F" />
+        <text x="310" y="28" textAnchor="middle" fill="#FFFFFF" fontSize="13.5" fontWeight="800">
+          滚网球近距力学图：35° 斜切球托 → 擦网翻滚 → 垂直贴网下坠
+        </text>
+        {/* Close-up Net */}
+        <rect x="304" y="102" width="12" height="130" fill="#1E293B" stroke="#94A3B8" strokeWidth="1.5" />
+        <rect x="300" y="96" width="20" height="14" rx="2" fill="#FFFFFF" />
+        <text x="310" y="250" textAnchor="middle" fill="#CBD5E1" fontSize="10.5" fontWeight="700">白色网带顶沿 (1.524m)</text>
+        {/* Racket Slice Angle 35 deg */}
+        <line x1="150" y1="138" x2="255" y2="108" stroke="#60A5FA" strokeWidth="5" strokeLinecap="round" />
+        <path d="M 185 148 L 265 124" stroke="#FF6B2C" strokeWidth="3" strokeDasharray="5 3" />
+        <text x="175" y="168" textAnchor="middle" fill="#FF8C5A" fontSize="11" fontWeight="800">拍面 35° 薄切球托底缘</text>
+        {/* Tumbling Arc over Tape */}
+        <path d="M 248 106 Q 310 64 358 98 Q 378 140 374 228" fill="none" stroke="#00D68F" strokeWidth="3.5" />
+        <circle cx="310" cy="80" r="14" fill="none" stroke="#00D68F" strokeWidth="2" strokeDasharray="4 3" />
+        <circle cx="310" cy="80" r="5" fill="#FFFFFF" />
+        <text x="310" y="54" textAnchor="middle" fill="#00D68F" fontSize="11" fontWeight="800">强烈前旋翻滚擦带</text>
+        {/* Drop Zone */}
+        <rect x="350" y="206" width="76" height="24" rx="6" fill="#00D68F" fillOpacity="0.25" stroke="#00D68F" />
+        <text x="388" y="222" textAnchor="middle" fill="#A7F3D0" fontSize="10" fontWeight="800">贴网 0.4m 死区</text>
+        {/* Bad Push comparison */}
+        <path d="M 248 106 Q 350 72 485 188" fill="none" stroke="#EF4444" strokeWidth="2" strokeDasharray="5 5" opacity="0.7" />
+        <text x="488" y="176" textAnchor="middle" fill="#FCA5A5" fontSize="10.5" fontWeight="700">✗ 硬推过长被对手扑死</text>
+      </svg>
+    );
+  }
+
+  // Standard 1:1 Side-View Court Frame for: flat_clear_arc, standing_smash_angle, lift_forehand, lift_backhand
+  return (
+    <svg viewBox="0 0 620 270" className="w-full h-auto rounded-xl bg-[#0A192F]">
+      <rect width="620" height="270" fill="#0A192F" />
+      <rect x="42" y="222" width="536" height="8" rx="2" fill="#0E7C5B" />
+      <line x1="55" y1="222" x2="565" y2="222" stroke="#FFFFFF" strokeWidth="2" />
+      {[
+        { x: 55, label: '本方底线' },
+        { x: 235, label: '前发球线' },
+        { x: 310, label: '球网 1.524m' },
+        { x: 385, label: '前发球线' },
+        { x: 536, label: '双打后线' },
+        { x: 565, label: '底线' },
+      ].map((mk) => (
+        <g key={mk.x}>
+          <line x1={mk.x} y1="218" x2={mk.x} y2="232" stroke="#FFFFFF" strokeWidth="1.5" />
+          <text x={mk.x} y="248" textAnchor="middle" fill={mk.x === 310 ? '#00D68F' : '#94A3B8'} fontSize="9.5" fontWeight="600">
+            {mk.label}
+          </text>
+        </g>
+      ))}
+      <line x1="310" y1="164" x2="310" y2="222" stroke="#E2E8F0" strokeWidth="2.8" />
+      <rect x="306" y="162" width="8" height="4" rx="1" fill="#FFFFFF" />
+
+      {kind === 'flat_clear_arc' && (
+        <>
+          <path d="M 110 105 Q 330 8 552 220" fill="none" stroke="#60A5FA" strokeWidth="2" strokeDasharray="5 5" opacity="0.7" />
+          <path d="M 122 105 Q 340 72 554 220" fill="none" stroke="#FF6B2C" strokeWidth="3.6" />
+          {/* Opponent intercept ceiling */}
+          <line x1="420" y1="126" x2="465" y2="126" stroke="#EF4444" strokeWidth="2" strokeDasharray="3 3" />
+          <text x="442" y="144" textAnchor="middle" fill="#FCA5A5" fontSize="9.5" fontWeight="700">对手拦截极限</text>
+          <text x="330" y="34" textAnchor="middle" fill="#60A5FA" fontSize="10.5">对照：普通高远球（飞行慢 0.4s）</text>
+          <text x="335" y="96" textAnchor="middle" fill="#FF8C5A" fontSize="12" fontWeight="800">平高球：低平高速越顶直压底线!</text>
+        </>
+      )}
+
+      {kind === 'standing_smash_angle' && (
+        <>
+          {/* Good forward contact point */}
+          <circle cx="155" cy="96" r="7" fill="#00D68F" stroke="#FFFFFF" strokeWidth="1.8" />
+          <line x1="155" y1="96" x2="442" y2="220" stroke="#00D68F" strokeWidth="3.6" />
+          <text x="155" y="76" textAnchor="middle" fill="#00D68F" fontSize="10.5" fontWeight="800">✓ 身前 25cm 黄金点 (32° 陡峭下压)</text>
+          {/* Bad behind-head contact */}
+          <circle cx="105" cy="108" r="6" fill="#EF4444" stroke="#FFFFFF" strokeWidth="1.5" />
+          <line x1="105" y1="108" x2="555" y2="178" stroke="#EF4444" strokeWidth="2" strokeDasharray="5 4" />
+          <text x="455" y="148" textAnchor="middle" fill="#FCA5A5" fontSize="10" fontWeight="700">✗ 脑后击球必压不住打飘出界</text>
+          <rect x="412" y="206" width="66" height="16" rx="4" fill="#00D68F" fillOpacity="0.3" stroke="#00D68F" />
+          <text x="445" y="218" textAnchor="middle" fill="#FFFFFF" fontSize="9.5" fontWeight="800">重杀靶区</text>
+        </>
+      )}
+
+      {kind === 'lift_forehand' && (
+        <>
+          <circle cx="255" cy="186" r="7" fill="#00D68F" stroke="#FFFFFF" strokeWidth="1.8" />
+          <path d="M 255 186 Q 405 16 552 220" fill="none" stroke="#00D68F" strokeWidth="3.5" />
+          <path d="M 255 186 Q 375 96 462 220" fill="none" stroke="#EF4444" strokeWidth="2" strokeDasharray="5 4" />
+          <rect x="536" y="204" width="29" height="18" rx="3" fill="#00D68F" fillOpacity="0.35" stroke="#00D68F" />
+          <text x="415" y="42" textAnchor="middle" fill="#00D68F" fontSize="12" fontWeight="800">✓ 正手内旋挑球：高深越顶直落底线</text>
+          <text x="422" y="138" textAnchor="middle" fill="#FCA5A5" fontSize="10">✗ 半场浅球等于白送对手杀球</text>
+          <text x="208" y="190" textAnchor="middle" fill="#A7F3D0" fontSize="10" fontWeight="700">右前场抢前点</text>
+        </>
+      )}
+
+      {kind === 'lift_backhand' && (
+        <>
+          <circle cx="252" cy="184" r="7" fill="#60A5FA" stroke="#FFFFFF" strokeWidth="1.8" />
+          <path d="M 252 184 Q 402 18 552 220" fill="none" stroke="#60A5FA" strokeWidth="3.5" />
+          <path d="M 252 184 Q 370 102 456 220" fill="none" stroke="#EF4444" strokeWidth="2" strokeDasharray="5 4" />
+          <rect x="536" y="204" width="29" height="18" rx="3" fill="#60A5FA" fillOpacity="0.35" stroke="#60A5FA" />
+          <text x="415" y="42" textAnchor="middle" fill="#60A5FA" fontSize="12" fontWeight="800">✓ 反手拇指顶挑：外旋爆发直顶对方底线</text>
+          <text x="422" y="138" textAnchor="middle" fill="#FCA5A5" fontSize="10">✗ 仅靠大臂硬抡挑不远</text>
+          <text x="202" y="188" textAnchor="middle" fill="#BFDBFE" fontSize="10" fontWeight="700">左前场拇指发力</text>
+        </>
+      )}
+    </svg>
+  );
+};
+
+/** 渲染单帧 1:1 BWF 场地战术元素（被动画舞台和课程目录缩略图复用） */
+const CourtPlayFrameLayer: React.FC<{ play: CourtPlaySpec; stepIdx: number }> = ({ play, stepIdx }) => {
+  const frame = play.frames[stepIdx] || play.frames[0];
+  return (
+    <RealTopCourt highlightMode={frame.highlightMode} showDimensions={frame.showDimensions}>
+      {/* Highlighted Target Zones */}
+      {frame.zones?.map((z, idx) => (
+        <g key={idx}>
+          <rect
+            x={z.x}
+            y={z.y}
+            width={z.w}
+            height={z.h}
+            rx="6"
+            fill={z.color}
+            fillOpacity="0.28"
+            stroke={z.color}
+            strokeWidth="1.6"
+            strokeDasharray="4 3"
+          />
+          {z.label && (
+            <text
+              x={z.x + z.w / 2}
+              y={z.y + z.h / 2 + 3.5}
+              textAnchor="middle"
+              fill="#FFFFFF"
+              fontSize="9.5"
+              fontWeight="800"
+            >
+              {z.label}
+            </text>
+          )}
+        </g>
+      ))}
+
+      {/* Arrows */}
+      {frame.arrows?.map((a, idx) => {
+        const mx = (a.from[0] + a.to[0]) / 2;
+        const my = (a.from[1] + a.to[1]) / 2;
+        return (
+          <g key={idx}>
+            <line
+              x1={a.from[0]}
+              y1={a.from[1]}
+              x2={a.to[0]}
+              y2={a.to[1]}
+              stroke={a.color}
+              strokeWidth="2.8"
+              strokeDasharray={a.dashed ? '6 4' : undefined}
+              markerEnd={getMarkerUrl(a.color)}
+            />
+            {a.label && (
+              <g transform={`translate(${mx}, ${my - 10})`}>
+                <rect x="-34" y="-9" width="68" height="16" rx="4" fill="#0B1736" fillOpacity="0.88" stroke={a.color} strokeWidth="0.9" />
+                <text x="0" y="2.5" textAnchor="middle" fill="#FFFFFF" fontSize="9" fontWeight="700">
+                  {a.label}
+                </text>
+              </g>
+            )}
+          </g>
+        );
+      })}
+
+      {/* Opponents */}
+      {frame.opponents?.map((op, idx) => (
+        <g key={`o-${idx}`} transform={`translate(${op.x}, ${op.y})`} style={{ transition: 'all 0.55s cubic-bezier(0.22,1,0.36,1)' }}>
+          <circle r="13" fill={op.color} stroke="#CBD5E1" strokeWidth="1.8" />
+          <text y="3.5" textAnchor="middle" fill={op.textColor || '#FFFFFF'} fontSize="9.5" fontWeight="800">
+            {op.label}
+          </text>
+        </g>
+      ))}
+
+      {/* Players */}
+      {frame.players.map((pl, idx) => (
+        <g key={`p-${idx}`} transform={`translate(${pl.x}, ${pl.y})`} style={{ transition: 'all 0.55s cubic-bezier(0.22,1,0.36,1)' }}>
+          <circle r="21" fill={pl.color} fillOpacity="0.22" />
+          <circle r="14" fill={pl.color} stroke="#FFFFFF" strokeWidth="2.2" />
+          <text y="4" textAnchor="middle" fill={pl.textColor || '#FFFFFF'} fontSize="9.5" fontWeight="900">
+            {pl.label}
+          </text>
+        </g>
+      ))}
+
+      {/* Shuttle Target Marker */}
+      {frame.shuttle && (
+        <g transform={`translate(${frame.shuttle[0]}, ${frame.shuttle[1]})`}>
+          <circle r="12" fill="#FF6B2C" fillOpacity="0.3" />
+          <circle r="5.5" fill="#FFFFFF" stroke="#FF6B2C" strokeWidth="2" />
+        </g>
+      )}
+
+      {/* Top Live Step Pill */}
+      <g transform="translate(34, 6)">
+        <rect width="370" height="24" rx="12" fill="#13234D" stroke="#165DFF" />
+        <text x="12" y="16" fill="#00D68F" fontSize="11" fontWeight="800">{frame.cue.shortTitle}</text>
+        <text x="134" y="16" fill="#E2E8F0" fontSize="10.2">{frame.cue.tag}</text>
+      </g>
+    </RealTopCourt>
+  );
+};
+
 export const InteractiveLessonStage: React.FC<{
+  lessonId?: string;
   type: DiagramType;
   caption: string;
-}> = ({ type, caption }) => {
+}> = ({ lessonId, type, caption }) => {
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [slowMo, setSlowMo] = useState(false);
   const [showTrajectory, setShowTrajectory] = useState(false);
 
-  const cues = STEP_CUES[type] || STEP_CUES.court_overview;
-  const realIllust = REAL_ILLUSTRATIONS[type];
+  const photoSpec = lessonId ? LESSON_PHOTO_MAP[lessonId] : undefined;
+  const sideSpec = lessonId ? LESSON_SIDE_VISUALS[lessonId] : undefined;
+  const courtPlay = (lessonId ? LESSON_COURT_PLAYS[lessonId] : undefined) || LESSON_COURT_PLAYS['les-beg-02'];
 
   useEffect(() => {
     setStep(0);
     setPlaying(true);
     setShowTrajectory(false);
-  }, [type]);
+  }, [lessonId, type]);
 
   useEffect(() => {
-    if (realIllust || !playing) return;
+    if (photoSpec || sideSpec || !playing) return;
     const interval = setInterval(() => {
       setStep((s) => (s + 1) % 4);
-    }, slowMo ? 2600 : 1450);
+    }, slowMo ? 2600 : 1550);
     return () => clearInterval(interval);
-  }, [realIllust, playing, slowMo]);
+  }, [photoSpec, sideSpec, playing, slowMo]);
 
-  // =================== MODE A: REAL TEXTBOOK ILLUSTRATION STAGE ===================
-  if (realIllust) {
+  // =================== MODE A: 25 DEDICATED STUDIO PHOTO LESSONS ===================
+  if (photoSpec) {
     return (
       <div className="space-y-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-xs space-y-3">
-          {/* Header Badge + Optional Trajectory Switch */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-3 py-1 text-xs font-extrabold text-[#165DFF]">
               <Sparkles className="h-3.5 w-3.5" />
-              {realIllust.badge}
+              {photoSpec.badge}
             </span>
-            {realIllust.hasCourtTrajectory && (
+            {photoSpec.sideArcType && (
               <button
                 type="button"
                 onClick={() => setShowTrajectory((v) => !v)}
@@ -351,34 +537,34 @@ export const InteractiveLessonStage: React.FC<{
                 }`}
               >
                 <Eye className="h-3.5 w-3.5" />
-                <span>{showTrajectory ? '切回真人动作图' : '查看标准球路弧线'}</span>
+                <span>{showTrajectory ? '切回真人动作图' : '对照标准球路弧线'}</span>
               </button>
             )}
           </div>
 
-          {/* Crisp Full-Width Real Coaching Illustration OR Side Trajectory */}
-          {showTrajectory ? (
-            <RealSideTrajectory type={type} />
+          {showTrajectory && photoSpec.sideArcType ? (
+            <RealSideTrajectory arcType={photoSpec.sideArcType} />
           ) : (
-            <div className="overflow-hidden rounded-xl border border-slate-100 bg-[#F8FAFC]">
+            <div className="overflow-hidden rounded-xl border border-slate-100 bg-[#F8FAFC] flex items-center justify-center p-1 sm:p-2">
               <img
-                src={realIllust.imgSrc}
-                alt={realIllust.badge}
-                className="w-full h-auto object-contain block"
+                src={photoSpec.imgSrc}
+                alt={photoSpec.badge}
+                className={`${
+                  photoSpec.compact ? 'max-h-[380px] sm:max-h-[420px] w-auto' : 'w-full h-auto'
+                } object-contain block rounded-lg`}
               />
             </div>
           )}
 
           <p className="text-xs font-medium text-slate-600 leading-relaxed px-1">
-            {realIllust.subtitle}
+            {photoSpec.subtitle}
           </p>
 
-          {/* 4 Aligned Crisp Visual Step Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {cues.map((c, idx) => (
+            {photoSpec.cues.map((c, idx) => (
               <div
                 key={idx}
-                className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-left"
+                className="rounded-xl border border-slate-200 bg-slate-50/80 p-2.5 text-left"
               >
                 <div className="text-xs font-extrabold text-[#0B1736]">{c.shortTitle}</div>
                 <div className="mt-0.5 text-[11px] text-slate-500 leading-snug">{c.tag}</div>
@@ -387,8 +573,7 @@ export const InteractiveLessonStage: React.FC<{
           </div>
         </div>
 
-        {/* Dedicated Real-Hand Right vs Wrong Comparison Image for Grips */}
-        {realIllust.compareImg && (
+        {photoSpec.compareImg && (
           <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-xs space-y-2.5">
             <div className="flex items-center justify-between">
               <h3 className="text-xs sm:text-sm font-extrabold text-[#0B1736]">
@@ -398,19 +583,19 @@ export const InteractiveLessonStage: React.FC<{
             </div>
             <div className="overflow-hidden rounded-xl border border-slate-100 bg-[#F8FAFC]">
               <img
-                src={realIllust.compareImg}
-                alt="正手握拍正确与错误对比图"
+                src={photoSpec.compareImg}
+                alt="正误握拍实景对比图"
                 className="w-full h-auto object-contain block"
               />
             </div>
-            <div className="grid grid-cols-2 gap-2.5 text-[11px] sm:text-xs font-bold">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px] sm:text-xs font-bold">
               <div className="flex items-start gap-1.5 rounded-xl bg-emerald-50 border border-emerald-200/80 px-3 py-2 text-[#065F46]">
                 <CheckCircle2 className="h-4 w-4 text-[#047857] shrink-0 mt-0.5" />
-                <span>{realIllust.leftCaption}</span>
+                <span>{photoSpec.leftCaption}</span>
               </div>
               <div className="flex items-start gap-1.5 rounded-xl bg-red-50 border border-red-200/80 px-3 py-2 text-red-700">
                 <XCircle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
-                <span>{realIllust.rightCaption}</span>
+                <span>{photoSpec.rightCaption}</span>
               </div>
             </div>
           </div>
@@ -419,127 +604,48 @@ export const InteractiveLessonStage: React.FC<{
     );
   }
 
-  // =================== MODE B: REAL 1:1 BWF TOP-DOWN ANIMATED COURT (Tactics / Six-Point / Rules) ===================
-  const renderTopDownAnimatedCourt = () => {
-    // 1. Six-Point Footwork & Multiball
-    if (type === 'footwork_six_point' || type === 'drill_multiball') {
-      const home = { x: 185, y: 170 };
-      const coords = [home, { x: 278, y: 88 }, { x: 76, y: 248 }, home];
-      const pos = coords[step];
-
-      return (
-        <RealTopCourt>
-          {[
-            [278, 88, '1'],
-            [278, 252, '2'],
-            [188, 80, '3'],
-            [188, 260, '4'],
-            [76, 88, '5'],
-            [76, 252, '6'],
-          ].map(([px, py, num]) => (
-            <g key={String(num)}>
-              <line x1={home.x} y1={home.y} x2={Number(px)} y2={Number(py)} stroke="#FFFFFF" strokeOpacity="0.3" strokeDasharray="4 4" />
-              <circle cx={Number(px)} cy={Number(py)} r="10.5" fill="#0B1736" stroke="#60A5FA" strokeWidth="1.8" />
-              <text x={Number(px)} y={Number(py) + 3.5} textAnchor="middle" fill="#FFFFFF" fontSize="10" fontWeight="800">
-                {num}
-              </text>
-            </g>
-          ))}
-          <circle cx={home.x} cy={home.y} r="7" fill="#165DFF" stroke="#FFFFFF" strokeWidth="1.5" />
-          <line x1={home.x} y1={home.y} x2={pos.x} y2={pos.y} stroke="#00D68F" strokeWidth="3.5" />
-          <g transform={`translate(${pos.x}, ${pos.y})`} style={{ transition: 'all 0.55s cubic-bezier(0.22,1,0.36,1)' }}>
-            <circle r="20" fill="#00D68F" fillOpacity="0.25" />
-            <circle r="12" fill="#FF6B2C" stroke="#FFFFFF" strokeWidth="2.5" />
-            <text y="4" textAnchor="middle" fill="#FFFFFF" fontSize="9.5" fontWeight="900">跑</text>
-          </g>
-          <g transform="translate(34, 6)">
-            <rect width="315" height="24" rx="12" fill="#13234D" stroke="#165DFF" />
-            <text x="12" y="16" fill="#00D68F" fontSize="11" fontWeight="800">{cues[step].shortTitle}</text>
-            <text x="114" y="16" fill="#E2E8F0" fontSize="10.5">{cues[step].tag}</text>
-          </g>
-        </RealTopCourt>
-      );
-    }
-
-    // 2. Doubles Attack / Defense Rotation
-    if (type === 'doubles_attack' || type === 'doubles_defense') {
-      const isAtk = type === 'doubles_attack';
-      const p1Pos = isAtk
-        ? [{ x: 248, y: 170 }, { x: 256, y: 170 }, { x: 252, y: 132 }, { x: 136, y: 205 }][step]
-        : [{ x: 162, y: 114 }, { x: 158, y: 120 }, { x: 215, y: 118 }, { x: 252, y: 168 }][step];
-      const p2Pos = isAtk
-        ? [{ x: 124, y: 170 }, { x: 110, y: 170 }, { x: 116, y: 208 }, { x: 254, y: 142 }][step]
-        : [{ x: 162, y: 226 }, { x: 158, y: 220 }, { x: 144, y: 214 }, { x: 122, y: 170 }][step];
-
-      return (
-        <RealTopCourt>
-          <circle cx="458" cy="116" r="11" fill="#334155" stroke="#CBD5E1" strokeWidth="1.5" />
-          <circle cx="458" cy="224" r="11" fill="#334155" stroke="#CBD5E1" strokeWidth="1.5" />
-          <rect x="434" y="156" width="54" height="28" rx="6" fill="#FF6B2C" fillOpacity="0.3" stroke="#FF6B2C" strokeDasharray="3 3" />
-          <text x="461" y="174" textAnchor="middle" fill="#FFFFFF" fontSize="9.5" fontWeight="700">结合部</text>
-          <line x1={p1Pos.x} y1={p1Pos.y} x2={p2Pos.x} y2={p2Pos.y} stroke="#00D68F" strokeWidth="2.5" strokeDasharray="5 4" />
-          <line x1={p2Pos.x} y1={p2Pos.y} x2={step === 2 ? 352 : 458} y2={170} stroke="#FF6B2C" strokeWidth="2.6" strokeDasharray="6 4" />
-          <g transform={`translate(${p1Pos.x}, ${p1Pos.y})`} style={{ transition: 'all 0.55s cubic-bezier(0.22,1,0.36,1)' }}>
-            <circle r="15" fill="#00D68F" stroke="#FFFFFF" strokeWidth="2.2" />
-            <text y="4" textAnchor="middle" fill="#0B1736" fontSize="10.5" fontWeight="900">甲</text>
-          </g>
-          <g transform={`translate(${p2Pos.x}, ${p2Pos.y})`} style={{ transition: 'all 0.55s cubic-bezier(0.22,1,0.36,1)' }}>
-            <circle r="15" fill="#165DFF" stroke="#FFFFFF" strokeWidth="2.2" />
-            <text y="4" textAnchor="middle" fill="#FFFFFF" fontSize="10.5" fontWeight="900">乙</text>
-          </g>
-          <g transform="translate(34, 6)">
-            <rect width="335" height="24" rx="12" fill="#13234D" stroke="#165DFF" />
-            <text x="12" y="16" fill="#00D68F" fontSize="11" fontWeight="800">{cues[step].shortTitle}</text>
-            <text x="124" y="16" fill="#E2E8F0" fontSize="10.5">{cues[step].tag}</text>
-          </g>
-        </RealTopCourt>
-      );
-    }
-
-    // 3. Court Overview & Singles Tactics
-    const isOverview = type === 'court_overview';
-    const highlightMode = isOverview
-      ? step === 1
-        ? 'singles'
-        : step === 2
-        ? 'doubles_serve'
-        : 'none'
-      : 'none';
-    const targets = [
-      { x: 545, y: 252, homeX: 185, homeY: 174 },
-      { x: 545, y: 88, homeX: 185, homeY: 162 },
-      { x: 345, y: 252, homeX: 205, homeY: 176 },
-      { x: 520, y: 92, homeX: 192, homeY: 166 },
-    ];
-    const tc = targets[step];
-
+  // =================== MODE B: 8 DEDICATED SIDE-VIEW / RULES INFOGRAPHIC LESSONS ===================
+  if (sideSpec) {
     return (
-      <RealTopCourt highlightMode={highlightMode} showDimensions={isOverview}>
-        {!isOverview && (
-          <>
-            <line x1={tc.homeX} y1={tc.homeY} x2={tc.x} y2={tc.y} stroke="#00D68F" strokeWidth="2.8" strokeDasharray="6 4" />
-            <g transform={`translate(${tc.homeX}, ${tc.homeY})`} style={{ transition: 'all 0.55s ease' }}>
-              <circle r="14" fill="#165DFF" stroke="#FFFFFF" strokeWidth="2.2" />
-              <text y="4" textAnchor="middle" fill="#FFFFFF" fontSize="10" fontWeight="800">我</text>
-            </g>
-            <g transform={`translate(${tc.x}, ${tc.y})`} style={{ transition: 'all 0.55s ease' }}>
-              <circle r="18" fill="#FF6B2C" fillOpacity="0.28" />
-              <circle r="8" fill="#FF6B2C" stroke="#FFFFFF" strokeWidth="2" />
-            </g>
-          </>
-        )}
-        <g transform="translate(34, 6)">
-          <rect width="340" height="24" rx="12" fill="#13234D" stroke="#165DFF" />
-          <text x="12" y="16" fill="#00D68F" fontSize="11" fontWeight="800">{cues[step].shortTitle}</text>
-          <text x="128" y="16" fill="#E2E8F0" fontSize="10.5">{cues[step].tag}</text>
-        </g>
-      </RealTopCourt>
+      <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-extrabold text-[#047857]">
+            <Sparkles className="h-3.5 w-3.5" />
+            {sideSpec.badge}
+          </span>
+        </div>
+
+        <SideInfographicSvg kind={sideSpec.kind} />
+
+        <p className="text-xs font-medium text-slate-600 leading-relaxed px-1">{sideSpec.subtitle}</p>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {sideSpec.cues.map((c, idx) => (
+            <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50/80 p-2.5 text-left">
+              <div className="text-xs font-extrabold text-[#0B1736]">{c.shortTitle}</div>
+              <div className="mt-0.5 text-[11px] text-slate-500 leading-snug">{c.tag}</div>
+            </div>
+          ))}
+        </div>
+      </div>
     );
-  };
+  }
+
+  // =================== MODE C: 48 BESPOKE 1:1 BWF ANIMATED COURT PLAYBOOKS ===================
+  const cues = courtPlay.frames.map((f) => f.cue) || FALLBACK_CUES[type];
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-xs space-y-3">
-      {renderTopDownAnimatedCourt()}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-3 py-1 text-xs font-extrabold text-[#165DFF]">
+          <Sparkles className="h-3.5 w-3.5" />
+          {courtPlay.badge}
+        </span>
+      </div>
+
+      <CourtPlayFrameLayer play={courtPlay} stepIdx={step} />
+
+      <p className="text-xs font-medium text-slate-600 leading-relaxed px-1">{courtPlay.subtitle}</p>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
@@ -600,35 +706,131 @@ export const InteractiveLessonStage: React.FC<{
   );
 };
 
-/** Course Catalog Thumbnail: Real Illustrated Image for Action/Grip Lessons + Real BWF Court for Tactical Lessons */
-export const LessonThumbSvg: React.FC<{ type: DiagramType }> = ({ type }) => {
-  const realIllust = REAL_ILLUSTRATIONS[type];
-  if (realIllust) {
+/** Course Catalog Thumbnail: 1-to-1 Per-Lesson Unique Thumbnail (Photo / Side Diagram / Exact Court Play) */
+export const LessonThumbSvg: React.FC<{ lessonId?: string; type: DiagramType }> = ({ lessonId }) => {
+  const photoSpec = lessonId ? LESSON_PHOTO_MAP[lessonId] : undefined;
+  if (photoSpec) {
     return (
       <img
-        src={realIllust.imgSrc}
-        alt={realIllust.badge}
+        src={photoSpec.imgSrc}
+        alt={photoSpec.badge}
         loading="lazy"
-        className="w-full h-full object-cover rounded-lg bg-[#F8FAFC]"
+        className={`w-full h-full rounded-lg bg-[#F8FAFC] ${
+          photoSpec.compact ? 'object-contain p-0.5' : 'object-cover'
+        }`}
       />
     );
   }
 
+  const sideSpec = lessonId ? LESSON_SIDE_VISUALS[lessonId] : undefined;
+  if (sideSpec) {
+    return (
+      <div className="w-full h-full rounded-lg overflow-hidden bg-[#0A192F] flex items-center justify-center">
+        <svg viewBox="0 0 120 68" className="w-full h-full">
+          <rect width="120" height="68" fill="#0A192F" />
+          <line x1="10" y1="54" x2="110" y2="54" stroke="#0E7C5B" strokeWidth="3" />
+          <line x1="60" y1="36" x2="60" y2="54" stroke="#E2E8F0" strokeWidth="1.5" />
+          {sideSpec.kind === 'scoring_21' && (
+            <>
+              <rect x="14" y="14" width="28" height="24" rx="4" fill="#165DFF" />
+              <text x="28" y="30" textAnchor="middle" fill="#FFF" fontSize="11" fontWeight="900">21</text>
+              <rect x="46" y="14" width="28" height="24" rx="4" fill="#00D68F" />
+              <text x="60" y="30" textAnchor="middle" fill="#0B1736" fontSize="10" fontWeight="900">20平</text>
+              <rect x="78" y="14" width="28" height="24" rx="4" fill="#FF6B2C" />
+              <text x="92" y="30" textAnchor="middle" fill="#FFF" fontSize="10" fontWeight="900">30封</text>
+            </>
+          )}
+          {sideSpec.kind === 'serve_rules_115' && (
+            <>
+              <line x1="12" y1="34" x2="108" y2="34" stroke="#FF6B2C" strokeWidth="1.4" strokeDasharray="3 2" />
+              <text x="34" y="30" fill="#FF8C5A" fontSize="8" fontWeight="800">1.15m</text>
+              <path d="M 38 40 Q 60 22 86 52" fill="none" stroke="#00D68F" strokeWidth="2" />
+            </>
+          )}
+          {sideSpec.kind === 'flat_clear_arc' && (
+            <>
+              <path d="M 20 26 Q 62 4 106 52" fill="none" stroke="#60A5FA" strokeWidth="1.2" strokeDasharray="2 2" />
+              <path d="M 22 26 Q 64 20 106 52" fill="none" stroke="#FF6B2C" strokeWidth="2.2" />
+            </>
+          )}
+          {sideSpec.kind === 'standing_smash_angle' && (
+            <>
+              <circle cx="30" cy="20" r="3" fill="#00D68F" />
+              <line x1="30" y1="20" x2="88" y2="52" stroke="#00D68F" strokeWidth="2.4" />
+            </>
+          )}
+          {(sideSpec.kind === 'lift_forehand' || sideSpec.kind === 'lift_backhand') && (
+            <path
+              d="M 48 44 Q 76 6 106 52"
+              fill="none"
+              stroke={sideSpec.kind === 'lift_forehand' ? '#00D68F' : '#60A5FA'}
+              strokeWidth="2.3"
+            />
+          )}
+          {sideSpec.kind === 'net_tumble_physics' && (
+            <>
+              <path d="M 46 32 Q 60 18 72 32 Q 76 42 74 52" fill="none" stroke="#00D68F" strokeWidth="2.2" />
+              <circle cx="60" cy="24" r="3.5" fill="none" stroke="#FF6B2C" strokeWidth="1.4" />
+            </>
+          )}
+          {sideSpec.kind === 'sport_intro' && (
+            <>
+              <text x="60" y="26" textAnchor="middle" fill="#00D68F" fontSize="11" fontWeight="900">493 km/h</text>
+              <text x="60" y="42" textAnchor="middle" fill="#CBD5E1" fontSize="7.5" fontWeight="700">13.4m × 6.1m</text>
+            </>
+          )}
+        </svg>
+      </div>
+    );
+  }
+
+  const play = (lessonId ? LESSON_COURT_PLAYS[lessonId] : undefined) || LESSON_COURT_PLAYS['les-beg-02'];
+  const previewFrame = play.frames[1] || play.frames[0];
+  const sx = (x: number) => 12 + ((x - 55) / 510) * 96;
+  const sy = (y: number) => 12 + ((y - 54) / 232) * 44;
+
   return (
     <svg viewBox="0 0 120 68" className="w-full h-full rounded-lg bg-[#0A192F]">
-      <rect x="12" y="12" width="96" height="44" rx="2" fill="#0E7C5B" stroke="#FFFFFF" strokeWidth="1.2" />
-      <line x1="12" y1="15.5" x2="108" y2="15.5" stroke="#FFFFFF" strokeOpacity="0.6" strokeWidth="0.7" />
-      <line x1="12" y1="52.5" x2="108" y2="52.5" stroke="#FFFFFF" strokeOpacity="0.6" strokeWidth="0.7" />
-      <line x1="17.5" y1="12" x2="17.5" y2="56" stroke="#FFFFFF" strokeOpacity="0.7" strokeWidth="0.7" />
-      <line x1="102.5" y1="12" x2="102.5" y2="56" stroke="#FFFFFF" strokeOpacity="0.7" strokeWidth="0.7" />
-      <line x1="46" y1="12" x2="46" y2="56" stroke="#FFFFFF" strokeOpacity="0.85" strokeWidth="0.8" />
-      <line x1="74" y1="12" x2="74" y2="56" stroke="#FFFFFF" strokeOpacity="0.85" strokeWidth="0.8" />
-      <line x1="12" y1="34" x2="46" y2="34" stroke="#FFFFFF" strokeOpacity="0.8" strokeWidth="0.8" />
-      <line x1="74" y1="34" x2="108" y2="34" stroke="#FFFFFF" strokeOpacity="0.8" strokeWidth="0.8" />
-      <line x1="60" y1="10" x2="60" y2="58" stroke="#FFFFFF" strokeWidth="1.5" />
-      <circle cx="36" cy="34" r="4.2" fill="#165DFF" stroke="#FFF" strokeWidth="1" />
-      <circle cx="96" cy="20" r="4" fill="#FF6B2C" />
-      <line x1="40" y1="32" x2="92" y2="21" stroke="#00D68F" strokeWidth="1.4" strokeDasharray="3 2" />
+      <rect x="12" y="12" width="96" height="44" rx="2" fill="#0E7C5B" stroke="#FFFFFF" strokeWidth="1.1" />
+      <line x1="12" y1="15.5" x2="108" y2="15.5" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="0.6" />
+      <line x1="12" y1="52.5" x2="108" y2="52.5" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="0.6" />
+      <line x1="17.5" y1="12" x2="17.5" y2="56" stroke="#FFFFFF" strokeOpacity="0.65" strokeWidth="0.6" />
+      <line x1="102.5" y1="12" x2="102.5" y2="56" stroke="#FFFFFF" strokeOpacity="0.65" strokeWidth="0.6" />
+      <line x1="46" y1="12" x2="46" y2="56" stroke="#FFFFFF" strokeOpacity="0.8" strokeWidth="0.7" />
+      <line x1="74" y1="12" x2="74" y2="56" stroke="#FFFFFF" strokeOpacity="0.8" strokeWidth="0.7" />
+      <line x1="12" y1="34" x2="46" y2="34" stroke="#FFFFFF" strokeOpacity="0.75" strokeWidth="0.7" />
+      <line x1="74" y1="34" x2="108" y2="34" stroke="#FFFFFF" strokeOpacity="0.75" strokeWidth="0.7" />
+      <line x1="60" y1="10" x2="60" y2="58" stroke="#FFFFFF" strokeWidth="1.4" />
+
+      {previewFrame.zones?.slice(0, 3).map((z, i) => (
+        <rect
+          key={i}
+          x={sx(z.x)}
+          y={sy(z.y)}
+          width={(z.w / 510) * 96}
+          height={(z.h / 232) * 44}
+          fill={z.color}
+          fillOpacity="0.4"
+        />
+      ))}
+      {previewFrame.arrows?.slice(0, 2).map((a, i) => (
+        <line
+          key={i}
+          x1={sx(a.from[0])}
+          y1={sy(a.from[1])}
+          x2={sx(a.to[0])}
+          y2={sy(a.to[1])}
+          stroke={a.color}
+          strokeWidth="1.5"
+          strokeDasharray={a.dashed ? '2.5 2' : undefined}
+        />
+      ))}
+      {previewFrame.opponents?.map((op, i) => (
+        <circle key={`o${i}`} cx={sx(op.x)} cy={sy(op.y)} r="3.2" fill="#334155" stroke="#CBD5E1" strokeWidth="0.8" />
+      ))}
+      {previewFrame.players.map((pl, i) => (
+        <circle key={`p${i}`} cx={sx(pl.x)} cy={sy(pl.y)} r="3.8" fill={pl.color} stroke="#FFF" strokeWidth="0.9" />
+      ))}
     </svg>
   );
 };
